@@ -1,0 +1,124 @@
+.wwf-hit,
+.wwf-hit > td,
+.wwf-hit > th {
+  background-color: #fff3b0 !important;
+}
+
+.wwf-current,
+.wwf-current > td,
+.wwf-current > th {
+  background-color: #ffd54d !important;
+  outline: 2px solid #b45309 !important;
+}
+
+#wwf-overlay {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 2147483647;
+  width: 256px;
+  max-height: 46vh;
+  overflow: auto;
+  background: #111827;
+  color: #e5e7eb;
+  border: 1px solid #374151;
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font-family: -apple-system, system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+  box-sizing: border-box;
+}
+
+#wwf-overlay * {
+  box-sizing: border-box;
+}
+
+#wwf-overlay .wwf-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+
+#wwf-overlay .wwf-count {
+  font-weight: 600;
+  color: #fbbf24;
+}
+
+#wwf-overlay .wwf-clear {
+  background: #374151;
+  color: #e5e7eb;
+  border: 0;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+#wwf-overlay .wwf-none {
+  color: #9ca3af;
+}
+
+#wwf-overlay .wwf-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+
+#wwf-overlay .wwf-nav-btn {
+  background: #374151;
+  color: #e5e7eb;
+  border: 0;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  margin: 0;
+  line-height: 1.5;
+}
+
+#wwf-overlay .wwf-nav-btn:hover {
+  background: #4b5563;
+}
+
+#wwf-overlay .wwf-pos {
+  font-size: 11px;
+  color: #9ca3af;
+  min-width: 46px;
+  text-align: center;
+}
+
+#wwf-overlay .wwf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+}
+
+#wwf-overlay .wwf-chip {
+  background: #1f2937;
+  color: #fbbf24;
+  border: 1px solid #4b5563;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  margin: 0;
+  line-height: 1.5;
+}
+
+#wwf-overlay .wwf-chip:hover {
+  background: #374151;
+}
+
+#wwf-overlay .wwf-chip-current {
+  background: #f59e0b;
+  color: #111827;
+  border-color: #f59e0b;
+}

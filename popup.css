@@ -1,0 +1,128 @@
+body {
+  width: 340px;
+  margin: 0;
+  font: 13px/1.4 -apple-system, system-ui, sans-serif;
+  color: #1f2937;
+  background: #fff;
+}
+
+header {
+  padding: 10px 12px 8px;
+  background: #111827;
+  color: #fbbf24;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+}
+
+.row label {
+  width: 96px;
+  font-size: 12px;
+  color: #374151;
+}
+
+.row input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.row input:focus {
+  outline: 2px solid #93c5fd;
+  border-color: #2563eb;
+}
+
+.hint {
+  padding: 4px 12px 6px;
+  font-size: 10.5px;
+  color: #6b7280;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  padding: 4px 12px 10px;
+}
+
+button {
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid #d1d5db;
+  background: #f9fafb;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+#searchBtn {
+  background: #1d4ed8;
+  color: #fff;
+  border-color: #1d4ed8;
+}
+
+#searchBtn:hover {
+  background: #1e40af;
+}
+
+#status {
+  color: #b91c1c;
+  font-size: 11px;
+  padding: 0 12px 8px;
+  display: none;
+}
+
+#results {
+  border-top: 1px solid #e5e7eb;
+  padding: 8px 12px 10px;
+}
+
+#count {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+#nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+
+#nav button {
+  padding: 2px 8px;
+  font-size: 10px;
+}
+
+#pos {
+  font-size: 11px;
+  color: #6b7280;
+  min-width: 46px;
+  text-align: center;
+}
+
+#chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+#chips button {
+  padding: 2px 8px;
+  font-size: 11px;
+  border-radius: 999px;
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+#chips button:hover {
+  background: #fde68a;
+}

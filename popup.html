@@ -1,0 +1,68 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>WildWinds Legend Finder</header>
+  <form id="f">
+    <div class="row">
+      <label for="obv">Obverse legend</label>
+      <input id="obv" autocomplete="off" spellcheck="false" placeholder="e.g. *FELICITAS*">
+    </div>
+    <div class="row">
+      <label for="rev">Reverse legend</label>
+      <input id="rev" autocomplete="off" spellcheck="false" placeholder="e.g. IMP*AVG">
+    </div>
+    <div class="row">
+      <label for="mint">Mint mark</label>
+      <input id="mint" autocomplete="off" spellcheck="false" placeholder="e.g. Q, SISC, SMTS">
+    </div>
+    <div class="row">
+      <label for="denom">Denomination</label>
+      <input id="denom" list="denoms" autocomplete="off" spellcheck="false" placeholder="pick or type, e.g. AE26">
+      <datalist id="denoms">
+        <option value="Denarius"></option>
+        <option value="Quinarius"></option>
+        <option value="Antoninianus"></option>
+        <option value="Argenteus"></option>
+        <option value="Aureus"></option>
+        <option value="Sestertius"></option>
+        <option value="Dupondius"></option>
+        <option value="As"></option>
+        <option value="Follis"></option>
+        <option value="Nummus"></option>
+        <option value="Medallion"></option>
+        <option value="Cistophorus"></option>
+        <option value="Tetradrachm"></option>
+        <option value="Didrachm"></option>
+        <option value="Drachm"></option>
+        <option value="AE">AE &mdash; provincial bronze, any size</option>
+        <option value="AR">AR &mdash; silver</option>
+        <option value="Orichalcum"></option>
+      </datalist>
+    </div>
+    <div class="hint">
+      * = any run of chars &middot; ? = one char &middot; spaces ignored (IMP C AVG finds IMPCAVG) &middot;
+      ^ legend starts with &middot; $ legend ends with. Legends match their own side of the &ldquo;obv&thinsp;/&thinsp;rev&rdquo; split; filled fields are ANDed.
+      Enter = next match, Shift+Enter = previous.
+    </div>
+    <div class="actions">
+      <button type="submit" id="searchBtn">Search</button>
+      <button type="button" id="clearBtn">Clear</button>
+    </div>
+  </form>
+  <div id="status"></div>
+  <div id="results" hidden>
+    <div id="count"></div>
+    <div id="nav">
+      <button id="prevBtn" title="Previous match (Shift+Enter)">&#9650;</button>
+      <span id="pos"></span>
+      <button id="nextBtn" title="Next match (Enter)">&#9660;</button>
+    </div>
+    <div id="chips"></div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

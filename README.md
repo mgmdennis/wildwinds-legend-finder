@@ -1,0 +1,154 @@
+# WildWinds Legend Finder
+
+A Chrome extension that supercharges coin-type searching on
+[wildwinds.com](http://www.wildwinds.com/coins/) — "find in page", but on crack.
+
+WildWinds hosts enormous reference tables of Roman, Greek and provincial coin
+types. A browser's built-in find can only do a literal substring search over
+the whole page. This extension understands the page's structure — rows, the
+obverse/reverse split, RIC numbers — so you can search each side of the coin
+separately, use wildcards, filter by mint and denomination, and jump between
+matching types like Chrome's find bar.
+
+## Features
+
+- **Obverse & reverse legend search** — each pattern matches only its own side
+  of a coin row, so an obverse query never hits a reverse legend (and vice
+  versa)
+- **Wildcards** — `*` matches any run of characters, `?` a single character:
+  `IMP*AVG`, `SE?ERVS`
+- **Spaces are cosmetic** — `IMP C AVG` finds `IMPCAVG`, `IMP·C·AVG`, and
+  anything in between. Separators (spaces, interpuncts, hyphens) never block a
+  match — but letters are never skipped, so a pattern can't bleed across
+  sentence boundaries by accident
+- **Anchors** — `^SEVERVS` = legend *starts with*; `AVG$` = legend *ends with*
+- **Mint mark filter** — raw, case-insensitive substring over the whole row:
+  `Rome`, `SISC`, `SMTS`
+- **Denomination filter** — dropdown of common denominations (Denarius,
+  Antoninianus, Sestertius, Aureus, ...) plus free text for the rest (`AE26`,
+  `AR`, `Cistophorus`); word-boundary matching so `As` never hits "Mars" and
+  `Drachm` never hits "Didrachm"
+- **AND semantics** — every filled field must match
+- **Live search** as you type; the query persists per tab (reopen the popup and
+  your inputs and results are restored)
+- **Find-bar navigation** — `Enter` next match, `Shift+Enter` previous (wraps
+  like Chrome), ▲/▼ buttons with an "x of X" counter in the popup **and** in a
+  floating overlay that stays on the page after the popup closes
+- **Results chips** — the matching RIC numbers; click one to jump straight to
+  that row. The current match keeps a strong highlight while you browse
+- **Zero setup** — no build step, no dependencies, no permissions; works
+  entirely against the page DOM
+
+## Install
+
+1. Download/clone this folder
+2. Visit `chrome://extensions`, turn on **Developer mode**
+3. Click **Load unpacked** and select the folder
+4. Open any WildWinds catalogue page (e.g. a
+   `wildwinds.com/coins/ric/<emperor>/i.html` page) and click the extension
+   icon
+
+After any code edit, hit reload (⟳) on the extension card and refresh the tab —
+Chrome does not hot-reload local extensions.
+
+## Usage
+
+| Field | What it matches | Examples |
+| --- | --- | --- |
+| Obverse legend | the obverse side of each coin row | `SEPT SEV AVG`, `IMP*PART MAX`, `^SEVERVS` |
+| Reverse legend | the reverse side of each coin row | `FELICITAS`, `VOT?S`, `PMTRP` |
+| Mint mark | the whole row, raw text, case-insensitive | `Rome`, `SISC`, `Emesa` |
+| Denomination | the description, word-boundary match | pick from the dropdown, or type `AE26` |
+
+All filled fields are ANDed. Search runs live as you type (250 ms debounce).
+
+**Navigation**
+
+- `Enter` — next match · `Shift+Enter` — previous match (wraps around)
+- ▲ / ▼ buttons with an "x of X" counter — in the popup and in the overlay
+- Click any RIC chip (popup or overlay) to jump to that row
+- `Esc` — clear everything
+
+## How matching works
+
+WildWinds RIC pages lay each coin type out as a table row:
+
+```text
+RIC 134 | Septimius Severus AR denarius, 2.80 gr, 17.58 mm. Rome. 198-200 AD.
+        | L SEPT SEV AVG IMP XI PART MAX, laureate head right / MARTI VICTORI,
+        | Mars, helmeted, naked to waist, ... RIC 134; RSC 320; Sear 6312 ...
+        | Text | Image
+```
+
+The extension:
+
+1. Treats each `<tr>` whose longest cell looks like a description as a coin row
+2. Splits the description into **obverse / reverse at the first spaced slash
+   ` / `** — the obverse legend and bust description come before it, the
+   reverse legend and type after. A *spaced* slash is required so date ranges
+   like `Struck 200/1 AD` and multi-line legends like `VOTIS/DECEN/NALI/BVS`
+   don't split the row. Rows with explicit `Obv:` / `Rev:` markers (rare) use
+   those; rows with neither are matched whole
+3. Builds a regex from your pattern where each letter is glued to the next by
+   an allowance for separator characters only — so spacing is irrelevant
+   (`IMP C AVG` ≡ `IMPCAVG`) but a pattern can never skip *letters*. Because
+   the text isn't normalized, sentence boundaries survive, which is what makes
+   `^` ("legend starts after a period, colon or the slash") and `$` ("legend
+   ends at punctuation") meaningful
+4. Highlights matching rows, collects their RIC numbers for the chips, and
+   wires up the navigation
+
+Mint patterns are plain case-insensitive substrings over the whole row;
+denomination patterns are word-boundary matches over the description (the
+trailing anchor blocks letters only, so `AE` matches every `AE23`-style
+provincial size).
+
+## Limitations
+
+- Matching depends on WildWinds' row layout (heading cell + description cell,
+  ` / ` convention). Rows that don't follow it fall back to whole-cell
+  matching, and pages with a different structure may match less precisely.
+  Verified against the imperial RIC pages as of December 2026
+- A few rows embed legends in Greek-letter HTML entities; those are searchable
+  by their Latin portions only
+- Denomination `As` matches the literal word "as", so the occasional prose "as"
+  in a description can slip in — eyeball the highlights
+- Chrome ≥ 137 ignores the `--load-extension` flag for automated testing; the
+  smoke test loads the extension via CDP `Extensions.loadUnpacked` instead
+  (irrelevant for normal use)
+
+## Development
+
+Pure content-script extension: no build, no dependencies.
+
+```text
+core.js          pure matching logic (also require-able from Node for tests)
+content.js/.css  row detection, highlighting, overlay, navigation
+popup.html/.css/.js  the toolbar popup
+tools/           make-icons.js (dependency-free PNG icon generator)
+                 smoke.js (end-to-end test in real Chrome via CDP)
+test/            core.test.js (unit tests for the matching engine)
+```
+
+```sh
+# unit tests
+node test/core.test.js
+
+# end-to-end: real Chrome, fake WildWinds page, exercises the content script
+NODE_PATH="$HOME/node_modules" node tools/smoke.js
+
+# regenerate icons
+node tools/make-icons.js
+```
+
+## Version history
+
+- **1.3.0** — denomination filter (dropdown + free text, word-boundary match)
+- **1.2.0** — find-bar navigation (Enter / Shift+Enter, ▲▼, "x of X", wraps)
+- **1.1.0** — rewrite for the real WildWinds row structure (spaced-slash
+  obv/rev split, sentence-aware anchors)
+- **1.0.0** — initial release
+
+## License
+
+[MIT](LICENSE)
