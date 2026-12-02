@@ -67,9 +67,18 @@
 
   const NOMISMA_BY = { legends: '', rev: 'by reverse legend', obv: 'by obverse legend', number: 'by RIC number alone' };
 
+  function nomismaByText(pick) {
+    let t = NOMISMA_BY[pick.by] || '';
+    if (pick.baseOf) t = (t ? t + ', ' : '') + 'base type for RIC ' + pick.baseOf;
+    return t;
+  }
+
   // Asynchronously resolve the nomisma.org (OCRE) id for the selected row.
   // The background service worker does the SPARQL fetch; core.js picks the
-  // candidate whose legends line up with the row.
+  // candidate whose legends line up with the row. Letter-suffixed numbers
+  // ("21b") often don't exist in OCRE — if the exact suffix doesn't produce a
+  // LEGEND-based match, retry the bare number and label the result as the
+  // base type.
   function triggerNomisma(el) {
     if (!el || nomismaCache.has(el)) {
       updateOverlayNomisma();
@@ -86,15 +95,44 @@
     }
     nomismaCache.set(el, { status: 'pending', num });
     updateOverlayNomisma();
-    chrome.runtime.sendMessage({ type: 'nomismaLookup', num }, (res) => {
-      if (chrome.runtime.lastError || !res || !res.ok) {
-        nomismaCache.set(el, { status: 'failed', num });
-      } else {
-        const runs = wwfLegendRuns(desc);
-        const pick = wwfPickNomismaId(runs.obv, runs.rev, res.candidates || []);
-        nomismaCache.set(el, { status: 'done', num, pick, n: (res.candidates || []).length });
-      }
+    const runs = wwfLegendRuns(desc);
+    const bare = num.replace(/[A-Za-z]$/, '');
+    const isLegendBased = (p) => p.by === 'legends' || p.by === 'rev' || p.by === 'obv';
+
+    const finish = (pick, n) => {
+      nomismaCache.set(el, { status: 'done', num, pick, n });
       updateOverlayNomisma();
+    };
+
+    const queryNum = (q, cb) => {
+      chrome.runtime.sendMessage({ type: 'nomismaLookup', num: q }, (res) => {
+        if (chrome.runtime.lastError || !res || !res.ok) {
+          nomismaCache.set(el, { status: 'failed', num });
+          updateOverlayNomisma();
+          return;
+        }
+        const candidates = res.candidates || [];
+        cb(wwfPickNomismaId(runs.obv, runs.rev, candidates), candidates.length);
+      });
+    };
+
+    queryNum(num, (pick, n) => {
+      if (pick && isLegendBased(pick)) {
+        finish(pick, n);
+        return;
+      }
+      if (bare === num) {
+        finish(pick, n);
+        return;
+      }
+      queryNum(bare, (pick2, n2) => {
+        if (pick2 && (isLegendBased(pick2) || !pick)) {
+          pick2.baseOf = num;
+          finish(pick2, n > 0 ? n : n2);
+        } else {
+          finish(pick, n);
+        }
+      });
     });
   }
 
@@ -169,10 +207,10 @@
       id.textContent = slug(res.pick.id);
       id.title = res.pick.id;
       row.appendChild(id);
-      if (NOMISMA_BY[res.pick.by]) {
+      if (nomismaByText(res.pick)) {
         const by = document.createElement('span');
         by.className = 'wwf-nom-by';
-        by.textContent = NOMISMA_BY[res.pick.by];
+        by.textContent = nomismaByText(res.pick);
         row.appendChild(by);
       }
       const copyBtn = document.createElement('button');

@@ -139,7 +139,11 @@ With a row selected (the current match), the extension resolves the piece's
    **reverse** match (WildWinds `var` rows often carry an unlisted obverse
    variant — the reverse still names the type); otherwise a unique obverse
    match; otherwise the single candidate if there is only one
-4. The id is shown in the overlay and the popup with a confidence note
+4. **Letter-suffixed numbers fall back to the base number**: a row citing
+   `RIC 21b` first tries `…21B`, and if that doesn't produce a legend-based
+   match it retries `…21` and labels the id "base type for RIC 21B" so you
+   know to eyeball the variant
+5. The id is shown in the overlay and the popup with a confidence note
    (`by reverse legend` etc.), a **Copy** button, and an **OCRE ↗** link.
    No unique id → an OCRE search link is offered instead
 
@@ -193,6 +197,9 @@ node tools/make-icons.js
 
 ## Version history
 
+- **1.4.2** — letter-suffixed RIC numbers (`21b`) fall back to the base
+  number when the suffix has no legend-based match in OCRE, labelled as the
+  base type
 - **1.4.1** — overlay layout: the nomisma id box is pinned above the results
   chips (chips scroll internally), so the id is always in view without
   scrolling — same for the popup

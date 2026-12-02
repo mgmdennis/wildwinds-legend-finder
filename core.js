@@ -191,9 +191,12 @@ function wwfLegendRuns(desc) {
 // row cites no RIC number (provincial/Greek rows).
 function wwfRicNumber(desc, head) {
   const m =
-    String(head || '').match(/(?:^|\s)RIC\s*\.?\s*(\d+[A-Za-z]?)/i) ||
-    String(desc || '').match(/(?:^|\s)RIC\s*\.?\s*(\d+[A-Za-z]?)/i);
-  return m ? m[1] : null;
+    String(head || '').match(/(?:^|\s)RIC\s*\.?\s*(\d+)([A-Za-z])?/i) ||
+    String(desc || '').match(/(?:^|\s)RIC\s*\.?\s*(\d+)([A-Za-z])?/i);
+  if (!m) return null;
+  // OCRE id suffixes are uppercase (ric.3.ant.111C) — WildWinds writes
+  // them either way ("RIC 21b"), so normalize before querying.
+  return m[1] + (m[2] ? m[2].toUpperCase() : '');
 }
 
 // Pick the OCRE id for a row from SPARQL candidates (items whose id ends in

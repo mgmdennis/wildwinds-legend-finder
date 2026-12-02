@@ -32,6 +32,12 @@ function updatePos(res) {
 
 const NOMISMA_BY = { legends: '', rev: 'by reverse legend', obv: 'by obverse legend', number: 'by RIC number alone' };
 
+function nomismaByText(pick) {
+  let t = NOMISMA_BY[pick.by] || '';
+  if (pick.baseOf) t = (t ? t + ', ' : '') + 'base type for RIC ' + pick.baseOf;
+  return t;
+}
+
 function slug(id) {
   return String(id || '').replace(/^.*\//, '');
 }
@@ -86,10 +92,10 @@ function renderNomisma(n) {
     id.textContent = slug(n.pick.id);
     id.title = n.pick.id;
     nomEl.appendChild(id);
-    if (NOMISMA_BY[n.pick.by]) {
+    if (nomismaByText(n.pick)) {
       const by = document.createElement('span');
       by.className = 'nom-by';
-      by.textContent = NOMISMA_BY[n.pick.by];
+      by.textContent = nomismaByText(n.pick);
       nomEl.appendChild(by);
     }
     const copyBtn = document.createElement('button');

@@ -23,6 +23,7 @@ const PAGE = `<!doctype html><html><body>
 <tr><td bgcolor="#C0C0C0">RIC 302A<br>ADD</td><td>Septimius Severus. AD 193-211. AR Denarius (18mm, 3.41 g, 12h). Rome mint. Struck AD 210. SEVERVS PIVS AVG, Laureate head right / VICTORIAE BRIT, Victory walking right, holding palm and wreath. RIC IV 302v; RSC 727v. (Obverse legend with this reverse type unlisted in RIC). </td><td><A HREF="RIC_0302v.txt">Text</A></td><td><A HREF="RIC_0302v.jpg">Image</A></td></tr>
 <tr><td>RIC 259b</td><td>Antoninianus, Siscia. Obv: IMP C LAELIANVS P F AVG, radiate bust right. Rev: FELICITAS AVG, Felicitas standing left, holding cornucopia. Q in exergue.</td></tr>
 <tr><td bgcolor="#C0C0C0">RIC 100</td><td>Septimius Severus AR Denarius. Struck 200/1 AD. SEVERVS AVG PART MAX, laureate head right / MONETA AVGG, Moneta standing left, holding scales and corn. RIC 100;</td></tr>
+<tr><td bgcolor="#C0C0C0">RIC 154b</td><td>Septimius Severus, AR denarius, struck AD 201-210. 3.31 g. SEVERVS AVG PART MAX, laureate head right. / AEQVITAS AVGG, Severus seated left on curule chair. RIC 154b;</td></tr>
 </table>
 </body></html>`;
 
@@ -133,10 +134,10 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
     check('content script injected', await page.evaluate(() => document.documentElement.dataset.wwfLegendFinder === '1'));
 
     const r1 = await evalIso(`__WWF.search('SEVERVS','','')`);
-    check('obv SEVERVS → 3', r1.count === 3, r1);
-    check('labels extracted', JSON.stringify(r1.labels) === JSON.stringify(['RIC 154', 'RIC 302A', 'RIC 100']), r1.labels);
-    check('rows scanned', r1.rows === 6, r1);
-    check('rows highlighted in DOM', (await page.evaluate(() => document.querySelectorAll('.wwf-hit').length)) === 3);
+    check('obv SEVERVS → 4', r1.count === 4, r1);
+    check('labels extracted', JSON.stringify(r1.labels) === JSON.stringify(['RIC 154', 'RIC 302A', 'RIC 100', 'RIC 154b']), r1.labels);
+    check('rows scanned', r1.rows === 7, r1);
+    check('rows highlighted in DOM', (await page.evaluate(() => document.querySelectorAll('.wwf-hit').length)) === 4);
 
     // --- nomisma id lookup for the selected row (live nomisma.org query) ---
     check('search response carries pending nomisma', r1.nomisma && r1.nomisma.status === 'pending', r1.nomisma);
@@ -160,25 +161,27 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
       const hits = document.querySelectorAll('.wwf-hit');
       return hits[0].classList.contains('wwf-current') && !hits[1].classList.contains('wwf-current');
     }));
-    check('overlay pos "1 of 3"', (await page.evaluate(() => {
+    check('overlay pos "1 of 4"', (await page.evaluate(() => {
       const el = document.querySelector('#wwf-overlay .wwf-pos');
       return el && el.textContent;
-    })) === '1 of 3');
+    })) === '1 of 4');
 
     const n1 = await evalIso(`__WWF.next()`);
-    check('next → 1 of 3', n1.current === 1 && n1.count === 3, n1);
+    check('next → 1 of 4', n1.current === 1 && n1.count === 4, n1);
     check('current row 1 marked', await page.evaluate(() => {
       const hits = document.querySelectorAll('.wwf-hit');
       return hits[1].classList.contains('wwf-current') && !hits[0].classList.contains('wwf-current') && !hits[2].classList.contains('wwf-current');
     }));
-    check('overlay pos "2 of 3"', (await page.evaluate(() => document.querySelector('#wwf-overlay .wwf-pos').textContent)) === '2 of 3');
+    check('overlay pos "2 of 4"', (await page.evaluate(() => document.querySelector('#wwf-overlay .wwf-pos').textContent)) === '2 of 4');
 
     const n2 = await evalIso(`__WWF.next()`);
-    check('next → 2 of 3', n2.current === 2, n2);
+    check('next → 2 of 4', n2.current === 2, n2);
     const n3 = await evalIso(`__WWF.next()`);
-    check('next wraps → 0', n3.current === 0, n3);
+    check('next → 3 of 4', n3.current === 3, n3);
+    const n4 = await evalIso(`__WWF.next()`);
+    check('next wraps → 0', n4.current === 0, n4);
     const p1 = await evalIso(`__WWF.prev()`);
-    check('prev wraps → 2', p1.current === 2, p1);
+    check('prev wraps → 3', p1.current === 3, p1);
     const g1 = await evalIso(`__WWF.goto(1)`);
     check('goto(1) → 1', g1.current === 1, g1);
 
@@ -196,35 +199,50 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
       return chips[1].classList.contains('wwf-chip-current') && !chips[0].classList.contains('wwf-chip-current');
     }));
 
+    // --- RIC 154b: letter suffix absent in OCRE → base-number fallback ---
+    await evalIso(`__WWF.goto(3)`);
+    let nomB = null;
+    for (let i = 0; i < 40; i++) {
+      const st = await evalIso(`__WWF.getState()`);
+      nomB = st.nomisma;
+      if (nomB && nomB.status === 'done') break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    check('154b falls back to base 154 (by legends)', !!(nomB && nomB.pick && /ric\.4\.ss\.154$/.test(nomB.pick.id) && nomB.pick.by === 'legends' && nomB.pick.baseOf === '154B'), nomB && nomB.pick);
+    check('overlay shows base-type annotation', (await page.evaluate(() => {
+      const el = document.querySelector('#wwf-overlay .wwf-nom-by');
+      return el && el.textContent;
+    })) === 'base type for RIC 154B');
+
     check('AND with mint Rome → 1', (await evalIso(`__WWF.search('SEVERVS','','Rome')`)).count === 1);
     check('obv MARTI → 0 (side isolation)', (await evalIso(`__WWF.search('MARTI','','')`)).count === 0);
     check('rev MARTI → 1', (await evalIso(`__WWF.search('','MARTI','')`)).count === 1);
     check('glue: obv "SEPT SEV AVG" → 1', (await evalIso(`__WWF.search('SEPT SEV AVG','','')`)).count === 1);
     check('glue: rev PMTRP → 1', (await evalIso(`__WWF.search('','PMTRP','')`)).count === 1);
-    check('*SEV*AVG* → 5', (await evalIso(`__WWF.search('*SEV*AVG*','','')`)).count === 5);
-    check('^SEVERVS → 3', (await evalIso(`__WWF.search('^SEVERVS','','')`)).count === 3);
-    check('MAX$ → 2', (await evalIso(`__WWF.search('MAX$','','')`)).count === 2);
+    check('*SEV*AVG* → 6', (await evalIso(`__WWF.search('*SEV*AVG*','','')`)).count === 6);
+    check('^SEVERVS → 4', (await evalIso(`__WWF.search('^SEVERVS','','')`)).count === 4);
+    check('MAX$ → 3', (await evalIso(`__WWF.search('MAX$','','')`)).count === 3);
     check('marker-style row still matches: LAELIANVS → 1', (await evalIso(`__WWF.search('LAELIANVS','','')`)).count === 1);
     check('200/1 row: obv MONETA → 0', (await evalIso(`__WWF.search('MONETA','','')`)).count === 0);
     check('200/1 row: rev MONETA → 1', (await evalIso(`__WWF.search('','MONETA','')`)).count === 1);
 
     const d1 = await evalIso(`__WWF.search('','','','Denarius')`);
-    check('denom Denarius → 5 (antoninianus row out)', d1.count === 5, d1);
+    check('denom Denarius → 6 (antoninianus row out)', d1.count === 6, d1);
     check('denom Antoninianus → 1', (await evalIso(`__WWF.search('','','','Antoninianus')`)).count === 1);
     check('denom Sestertius → 0', (await evalIso(`__WWF.search('','','','Sestertius')`)).count === 0);
     check('denom AE26 → 0 (no AE rows on page)', (await evalIso(`__WWF.search('','','','AE26')`)).count === 0);
-    check('obv SEVERVS AND Denarius → 3', (await evalIso(`__WWF.search('SEVERVS','','','Denarius')`)).count === 3);
+    check('obv SEVERVS AND Denarius → 4', (await evalIso(`__WWF.search('SEVERVS','','','Denarius')`)).count === 4);
     const stD = await evalIso(`__WWF.getState()`);
     check('getState carries denom', stD.denom === 'Denarius', stD);
 
     const r0 = await evalIso(`__WWF.search('GETA','','')`);
-    check('zero-match diagnostic rows=6', r0.count === 0 && r0.rows === 6, r0);
+    check('zero-match diagnostic rows=7', r0.count === 0 && r0.rows === 7, r0);
     const st = await evalIso(`__WWF.getState()`);
-    check('getState rows', st.rows === 6 && st.count === 0, st);
+    check('getState rows', st.rows === 7 && st.count === 0, st);
     check('overlay in DOM', await page.evaluate(() => !!document.getElementById('wwf-overlay')));
 
     await evalIso(`__WWF.search('SEVERVS','','')`);
-    check('overlay chip count', (await page.evaluate(() => document.querySelectorAll('#wwf-overlay .wwf-chip').length)) === 3);
+    check('overlay chip count', (await page.evaluate(() => document.querySelectorAll('#wwf-overlay .wwf-chip').length)) === 4);
 
     await evalIso(`__WWF.clear()`);
     check('clear removes overlay', await page.evaluate(() => !document.getElementById('wwf-overlay')));

@@ -251,6 +251,11 @@ check('ricNumber: heading first, single trailing letter, glued <br> safe', () =>
   assert.strictEqual(wwfRicNumber('no refs here', ''), null);
 });
 
+check('ricNumber: suffix letter uppercased (OCRE convention)', () => {
+  assert.strictEqual(wwfRicNumber('x', 'RIC 21b'), '21B');
+  assert.strictEqual(wwfRicNumber('x', 'RIC 386v2 glued'), '386V');
+});
+
 check('nomisma pick: both legends unique → by legends', () => {
   const pick = wwfPickNomismaId('SEVERVS AVG PART MAX', 'AEQVITAS AVGG', CANDIDATES_154);
   assert.ok(pick && pick.id.endsWith('ric.4.ss.154') && pick.by === 'legends');
