@@ -39,6 +39,22 @@ matching types like Chrome's find bar.
 - **Zero setup** — no build step, no dependencies, no permissions; works
   entirely against the page DOM
 
+## Screenshots
+
+Obverse `SEVERVS` + Denomination `Denarius` on a Septimius Severus RIC page —
+matching rows are highlighted, the current match carries the strong marker,
+and the overlay offers find-bar navigation plus a chip per match:
+
+![WildWinds page with matching rows highlighted and the results overlay](screenshots/page.png)
+
+The popup: live search as you type, RIC chips (click to jump), and the
+"x of X" navigation counter:
+
+![The extension popup showing results](screenshots/popup.png)
+
+*(Both captured by `tools/screenshot.js`, which drives the extension in a real
+Chrome against a demo WildWinds page — see Development.)*
+
 ## Install
 
 1. Download/clone this folder
@@ -125,8 +141,10 @@ Pure content-script extension: no build, no dependencies.
 core.js          pure matching logic (also require-able from Node for tests)
 content.js/.css  row detection, highlighting, overlay, navigation
 popup.html/.css/.js  the toolbar popup
+screenshots/     README images (regenerate with tools/screenshot.js)
 tools/           make-icons.js (dependency-free PNG icon generator)
                  smoke.js (end-to-end test in real Chrome via CDP)
+                 screenshot.js (captures the README images)
 test/            core.test.js (unit tests for the matching engine)
 ```
 
