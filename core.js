@@ -148,6 +148,92 @@ function wwfMatchRow(desc, rowText, pats) {
   return out;
 }
 
+// Uppercase + strip everything but alphanumerics — used for comparing
+// WildWinds legends with OCRE legends (spacing/interpunct-insensitive).
+function wwfNorm(s) {
+  return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+// Obverse legend run: walk sentences from the end — the legend sentence is the
+// last one that still carries a comma ("LEGEND, bust description"), which
+// skips trailing references and bust-description sentences alike.
+function wwfLegendRunObv(side) {
+  let t = String(side || '').trim();
+  for (;;) {
+    const dot = t.lastIndexOf('. ');
+    if (dot === -1) {
+      const comma = t.indexOf(',');
+      return (comma === -1 ? t : t.slice(0, comma)).trim();
+    }
+    const comma = t.indexOf(',', dot);
+    if (comma !== -1) return t.slice(dot + 2, comma).trim();
+    t = t.slice(0, dot + 1).trim();
+  }
+}
+
+// Reverse legend run: the reverse side starts with the legend (explicit
+// Obv:/Rev: markers already stripped), so take the first comma-delimited
+// chunk.
+function wwfLegendRunRev(side) {
+  const t = String(side || '').trim();
+  const comma = t.indexOf(',');
+  return (comma === -1 ? t : t.slice(0, comma)).trim();
+}
+
+function wwfLegendRuns(desc) {
+  const { obv, rev } = wwfSplitSides(desc);
+  return { obv: wwfLegendRunObv(obv), rev: wwfLegendRunRev(rev) };
+}
+
+// The RIC number (with at most one trailing letter) from the heading or the
+// description — used to query nomisma.org. "RIC 302A<br>ADD" glues to
+// "302AADD" in textContent, hence the single-letter capture. Null when the
+// row cites no RIC number (provincial/Greek rows).
+function wwfRicNumber(desc, head) {
+  const m =
+    String(head || '').match(/(?:^|\s)RIC\s*\.?\s*(\d+[A-Za-z]?)/i) ||
+    String(desc || '').match(/(?:^|\s)RIC\s*\.?\s*(\d+[A-Za-z]?)/i);
+  return m ? m[1] : null;
+}
+
+// Pick the OCRE id for a row from SPARQL candidates (items whose id ends in
+// the row's RIC number, with their legends). Tiered:
+//   1. exactly one candidate matching BOTH legends → by 'legends'
+//   2. exactly one matching reverse only → by 'rev'   (WildWinds "var" rows
+//      often carry an obv-legend variant; the reverse still names the type)
+//   3. exactly one matching obverse only → by 'obv'
+//   4. a single candidate overall → by 'number'
+//   otherwise null (callers offer an OCRE search link instead).
+function wwfPickNomismaId(obvRun, revRun, candidates) {
+  if (!candidates || !candidates.length) return null;
+  const oN = wwfNorm(obvRun);
+  const rN = wwfNorm(revRun);
+  const leg = (a, b) => {
+    if (!a || !b) return 0;
+    if (a === b) return 2;
+    if (a.includes(b) || b.includes(a)) return 1;
+    return 0;
+  };
+  let both = [];
+  let revOnly = [];
+  let obvOnly = [];
+  for (const c of candidates) {
+    const o = leg(oN, wwfNorm(c.obv));
+    const r = leg(rN, wwfNorm(c.rev));
+    if (o && r) both.push(c);
+    else if (r) revOnly.push(c);
+    else if (o) obvOnly.push(c);
+  }
+  if (both.length === 1) return { id: both[0].id, by: 'legends', n: candidates.length };
+  if (revOnly.length === 1 && obvOnly.length === 0) return { id: revOnly[0].id, by: 'rev', n: candidates.length };
+  if (obvOnly.length === 1 && revOnly.length === 0) return { id: obvOnly[0].id, by: 'obv', n: candidates.length };
+  if (both.length === 0 && revOnly.length === 0 && obvOnly.length === 0 && candidates.length === 1) {
+    return { id: candidates[0].id, by: 'number', n: 1 };
+  }
+  return null;
+}
+
+
 // Best-effort label for the results chips: prefer the heading cell (which on
 // WildWinds holds the RIC number), fall back to references in the description,
 // then to a truncated snippet.
@@ -171,6 +257,7 @@ function wwfRicLabel(desc, head) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    wwfNorm,
     wwfLegendRegex,
     wwfMintRegex,
     wwfDenomRegex,
@@ -178,7 +265,12 @@ if (typeof module !== 'undefined' && module.exports) {
     wwfHasMarkers,
     wwfStripSideMarker,
     wwfSplitSides,
+    wwfLegendRunObv,
+    wwfLegendRunRev,
+    wwfLegendRuns,
+    wwfRicNumber,
     wwfMatchRow,
+    wwfPickNomismaId,
     wwfRicLabel,
   };
 }

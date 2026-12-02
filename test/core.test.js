@@ -3,10 +3,16 @@ const {
   wwfLegendRegex,
   wwfMintRegex,
   wwfDenomRegex,
+  wwfNorm,
+  wwfLegendRunObv,
+  wwfLegendRunRev,
+  wwfLegendRuns,
+  wwfRicNumber,
   wwfSplitRow,
   wwfHasMarkers,
   wwfSplitSides,
   wwfMatchRow,
+  wwfPickNomismaId,
   wwfRicLabel,
 } = require('../core.js');
 
@@ -209,6 +215,78 @@ check('ricLabel: snippet fallback', () => {
 
 check('empty patterns → no hit', () => {
   assert.ok(!match(REAL_134, { obvRe: null, revRe: null, mintRe: null }).hit);
+});
+
+// --- nomisma id generation ---
+
+// Trimmed from the live SPARQL response for RIC ".154$" candidates
+const CANDIDATES_154 = [
+  { id: 'http://nomisma.org/id/ric.5.aur.154', obv: 'IMP C AVRELIANVS AVG', rev: 'SOLI INVICTO' },
+  { id: 'http://nomisma.org/id/ric.1(2).ner.154', obv: 'NERO CLAVDIVS CAESAR AVG GER P', rev: 'CONG I DAT POP S C' },
+  { id: 'http://nomisma.org/id/ric.1(2).aug.154', obv: 'IMP DIVI F', rev: 'COL NEM' },
+  { id: 'http://nomisma.org/id/ric.2_1(2).tit.154', obv: 'IMP T CAES VESP AVG P M TR P P', rev: 'PAX AVGVST S C' },
+  { id: 'http://nomisma.org/id/ric.6.rom.154', obv: 'CONSTANTINVS NOB C', rev: 'VIRTVS - MILITVM' },
+  { id: 'http://nomisma.org/id/ric.4.ss.154', obv: 'SEVERVS AVG PART MAX', rev: 'AEQVITAS AVGG' },
+  { id: 'http://nomisma.org/id/ric.3.ant.154', obv: 'ANTONINVS AVG PIVS P P', rev: 'TR POT COS IIII' },
+];
+
+check('legend run: obv = last comma-bearing sentence, rev = first chunk', () => {
+  const runs = wwfLegendRuns(REAL_134);
+  assert.strictEqual(runs.obv, 'L SEPT SEV AVG IMP XI PART MAX');
+  assert.strictEqual(runs.rev, 'MARTI VICTORI');
+  const r154 = wwfLegendRuns(REAL_154);
+  assert.strictEqual(r154.obv, 'SEVERVS PIVS AVG');
+  assert.strictEqual(r154.rev, 'AEQVITAS AVGG');
+});
+
+check('legend run: rev marker stripped, works from side start', () => {
+  const runs = wwfLegendRuns(REAL_105);
+  assert.strictEqual(runs.obv, 'L SEPT SEV PERT AVG IMP VIIII');
+  assert.strictEqual(runs.rev, 'P M TR P V COS II P P');
+});
+
+check('ricNumber: heading first, single trailing letter, glued <br> safe', () => {
+  assert.strictEqual(wwfRicNumber(REAL_134, 'RIC 302A ADD'), '302A');
+  assert.strictEqual(wwfRicNumber(REAL_134, 'RIC 154 var'), '154');
+  assert.strictEqual(wwfRicNumber('no refs here', ''), null);
+});
+
+check('nomisma pick: both legends unique → by legends', () => {
+  const pick = wwfPickNomismaId('SEVERVS AVG PART MAX', 'AEQVITAS AVGG', CANDIDATES_154);
+  assert.ok(pick && pick.id.endsWith('ric.4.ss.154') && pick.by === 'legends');
+});
+
+check('nomisma pick: obv-legend variant (WildWinds "var") resolves by reverse', () => {
+  const pick = wwfPickNomismaId('SEVERVS PIVS AVG', 'AEQVITAS AVGG', CANDIDATES_154);
+  assert.ok(pick && pick.id.endsWith('ric.4.ss.154') && pick.by === 'rev');
+});
+
+check('nomisma pick: spacing differences ignored', () => {
+  const pick = wwfPickNomismaId('SEVERVSAVGPARTMAX', 'AEQVITAS   AVGG', CANDIDATES_154);
+  assert.ok(pick && pick.id.endsWith('ric.4.ss.154'));
+});
+
+check('nomisma pick: no legend agreement, single candidate → by number', () => {
+  const pick = wwfPickNomismaId('QQQQ WWWW', 'EEEE RRRR', [
+    { id: 'http://nomisma.org/id/ric.4.ss.900A', obv: 'OTHER', rev: 'OTHER' },
+  ]);
+  assert.ok(pick && pick.by === 'number');
+});
+
+check('nomisma pick: no agreement, many candidates → null', () => {
+  assert.strictEqual(wwfPickNomismaId('QQQQ WWWW', 'EEEE RRRR', CANDIDATES_154), null);
+});
+
+check('nomisma pick: ambiguous (two rev matches) → null', () => {
+  const dups = CANDIDATES_154.concat([
+    { id: 'http://nomisma.org/id/ric.4.car.154', obv: 'M AVR ANTONINVS', rev: 'AEQVITAS AVGG' },
+  ]);
+  const pick = wwfPickNomismaId('SEVERVS PIVS AVG', 'AEQVITAS AVGG', dups);
+  assert.strictEqual(pick, null);
+});
+
+check('nomisma pick: no candidates → null', () => {
+  assert.strictEqual(wwfPickNomismaId('AVG', 'AVG', []), null);
 });
 
 console.log(fail ? `\n${fail} failure(s), ${pass} passed` : `\nall ${pass} tests pass`);

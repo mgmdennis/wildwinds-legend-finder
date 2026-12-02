@@ -122,3 +122,75 @@
   color: #111827;
   border-color: #f59e0b;
 }
+
+#wwf-overlay .wwf-nom {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #374151;
+}
+
+#wwf-overlay .wwf-nom-label {
+  color: #9ca3af;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 4px;
+}
+
+#wwf-overlay .wwf-nom-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+#wwf-overlay .wwf-nom-id {
+  font-family: Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: #34d399;
+  overflow-wrap: anywhere;
+}
+
+#wwf-overlay .wwf-nom-by {
+  font-size: 10px;
+  color: #6b7280;
+}
+
+#wwf-overlay .wwf-nom-miss {
+  font-size: 11px;
+  color: #f87171;
+  overflow-wrap: anywhere;
+}
+
+#wwf-overlay .wwf-nom-wait {
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+#wwf-overlay .wwf-nom-copy {
+  background: #374151;
+  color: #e5e7eb;
+  border: 0;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 10px;
+  cursor: pointer;
+  margin: 0;
+  line-height: 1.5;
+}
+
+#wwf-overlay .wwf-nom-copy:disabled {
+  background: #065f46;
+  color: #a7f3d0;
+  cursor: default;
+}
+
+#wwf-overlay .wwf-nom-open {
+  color: #93c5fd;
+  font-size: 10px;
+  text-decoration: none;
+}
+
+#wwf-overlay .wwf-nom-open:hover {
+  text-decoration: underline;
+}

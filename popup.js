@@ -7,6 +7,7 @@ const resultsEl = $('results');
 const countEl = $('count');
 const navEl = $('nav');
 const posEl = $('pos');
+const nomEl = $('nomisma');
 const chipsEl = $('chips');
 const statusEl = $('status');
 let tabId = null;
@@ -29,6 +30,89 @@ function updatePos(res) {
   posEl.textContent = res.current + 1 + ' of ' + n;
 }
 
+const NOMISMA_BY = { legends: '', rev: 'by reverse legend', obv: 'by obverse legend', number: 'by RIC number alone' };
+
+function slug(id) {
+  return String(id || '').replace(/^.*\//, '');
+}
+
+function copyToClipboard(text, btn) {
+  const done = () => {
+    const old = btn.textContent;
+    btn.textContent = 'Copied';
+    btn.disabled = true;
+    setTimeout(() => {
+      btn.textContent = old;
+      btn.disabled = false;
+    }, 1200);
+  };
+  navigator.clipboard.writeText(text).then(done, () => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+    } catch (e) {}
+    ta.remove();
+    done();
+  });
+}
+
+function renderNomisma(n) {
+  nomEl.textContent = '';
+  if (!n || n.status === 'none' || n.status === 'failed') {
+    nomEl.hidden = true;
+    return;
+  }
+  if (n.status === 'pending') {
+    nomEl.hidden = false;
+    const s = document.createElement('span');
+    s.className = 'nom-wait';
+    s.textContent = 'RIC ' + n.num + ': looking up nomisma id…';
+    nomEl.appendChild(s);
+    setTimeout(() => {
+      if (tabId != null) chrome.tabs.sendMessage(tabId, { type: 'getState' }, (r) => {
+        if (chrome.runtime.lastError) return;
+        if (nomEl.contains(s)) renderNomisma(r && r.nomisma);
+      });
+    }, 2000);
+    return;
+  }
+  if (n.pick) {
+    nomEl.hidden = false;
+    const id = document.createElement('span');
+    id.className = 'nom-id';
+    id.textContent = slug(n.pick.id);
+    id.title = n.pick.id;
+    nomEl.appendChild(id);
+    if (NOMISMA_BY[n.pick.by]) {
+      const by = document.createElement('span');
+      by.className = 'nom-by';
+      by.textContent = NOMISMA_BY[n.pick.by];
+      nomEl.appendChild(by);
+    }
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'nom-copy';
+    copyBtn.textContent = 'Copy';
+    copyBtn.addEventListener('click', () => copyToClipboard(slug(n.pick.id), copyBtn));
+    nomEl.appendChild(copyBtn);
+    const openA = document.createElement('a');
+    openA.className = 'nom-open';
+    openA.href = 'https://numismatics.org/ocre/id/' + slug(n.pick.id);
+    openA.target = '_blank';
+    openA.textContent = 'OCRE ↗';
+    nomEl.appendChild(openA);
+  } else {
+    nomEl.hidden = false;
+    const miss = document.createElement('span');
+    miss.className = 'nom-miss';
+    miss.textContent = 'RIC ' + n.num + ': no unique nomisma id';
+    nomEl.appendChild(miss);
+  }
+}
+
 function renderResults(res) {
   statusEl.style.display = 'none';
   resultsEl.hidden = false;
@@ -43,6 +127,7 @@ function renderResults(res) {
     countEl.textContent = n === 1 ? '1 coin row matches' : n + ' coin rows match';
     updatePos(res);
   }
+  renderNomisma(res && res.nomisma);
   chipsEl.textContent = '';
   ((res && res.labels) || []).forEach((label, i) => {
     const b = document.createElement('button');
@@ -54,6 +139,7 @@ function renderResults(res) {
       chrome.tabs.sendMessage(tabId, { type: 'goto', index: i }, (r) => {
         if (chrome.runtime.lastError) return;
         updatePos(r);
+        renderNomisma(r && r.nomisma);
       });
     });
     chipsEl.appendChild(b);
@@ -80,6 +166,7 @@ function nav(dir) {
   chrome.tabs.sendMessage(tabId, { type: dir }, (res) => {
     if (chrome.runtime.lastError) return;
     updatePos(res);
+    renderNomisma(res && res.nomisma);
   });
 }
 

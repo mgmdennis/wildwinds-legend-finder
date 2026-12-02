@@ -6,6 +6,8 @@
   let state = { obv: '', rev: '', mint: '', denom: '', hits: [], rows: 0, current: -1 };
   let overlayPosEl = null;
   let overlayChipsEl = null;
+  let overlayNomEl = null;
+  const nomismaCache = new Map(); // row element → {status, num, pick, n}
 
   document.documentElement.dataset.wwfLegendFinder = '1';
 
@@ -51,7 +53,159 @@
   }
 
   function posResult() {
-    return { ok: true, current: state.current, count: state.hits.length };
+    return { ok: true, current: state.current, count: state.hits.length, nomisma: currentNomisma() };
+  }
+
+  function currentNomisma() {
+    const hit = state.hits[state.current];
+    return hit ? nomismaCache.get(hit.el) || null : null;
+  }
+
+  function slug(id) {
+    return String(id || '').replace(/^.*\//, '');
+  }
+
+  const NOMISMA_BY = { legends: '', rev: 'by reverse legend', obv: 'by obverse legend', number: 'by RIC number alone' };
+
+  // Asynchronously resolve the nomisma.org (OCRE) id for the selected row.
+  // The background service worker does the SPARQL fetch; core.js picks the
+  // candidate whose legends line up with the row.
+  function triggerNomisma(el) {
+    if (!el || nomismaCache.has(el)) {
+      updateOverlayNomisma();
+      return;
+    }
+    const desc = rowDesc(el);
+    const head =
+      el.tagName === 'TR' && el.cells && el.cells.length ? cleanText(el.cells[0]).trim() : '';
+    const num = wwfRicNumber(desc, head);
+    if (!num) {
+      nomismaCache.set(el, { status: 'none' });
+      updateOverlayNomisma();
+      return;
+    }
+    nomismaCache.set(el, { status: 'pending', num });
+    updateOverlayNomisma();
+    chrome.runtime.sendMessage({ type: 'nomismaLookup', num }, (res) => {
+      if (chrome.runtime.lastError || !res || !res.ok) {
+        nomismaCache.set(el, { status: 'failed', num });
+      } else {
+        const runs = wwfLegendRuns(desc);
+        const pick = wwfPickNomismaId(runs.obv, runs.rev, res.candidates || []);
+        nomismaCache.set(el, { status: 'done', num, pick, n: (res.candidates || []).length });
+      }
+      updateOverlayNomisma();
+    });
+  }
+
+  function fallbackCopy(text, done) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+    } catch (e) {}
+    ta.remove();
+    done();
+  }
+
+  function copyToClipboard(text, btn) {
+    const done = () => {
+      const old = btn.textContent;
+      btn.textContent = 'Copied';
+      btn.disabled = true;
+      setTimeout(() => {
+        btn.textContent = old;
+        btn.disabled = false;
+      }, 1200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function ocreSearchUrl(runs) {
+    const q = (runs && (runs.obv || runs.rev)) || '';
+    return 'https://numismatics.org/ocre/results?q=' + encodeURIComponent(q).replace(/%20/g, '+');
+  }
+
+  // Fill the overlay's nomisma box for the currently selected row.
+  function updateOverlayNomisma() {
+    if (!overlayNomEl) return;
+    const box = overlayNomEl;
+    box.textContent = '';
+    const res = currentNomisma();
+    if (!res || res.status === 'none') return;
+
+    const label = document.createElement('div');
+    label.className = 'wwf-nom-label';
+    label.textContent = 'Nomisma id — RIC ' + res.num;
+    box.appendChild(label);
+
+    if (res.status === 'pending') {
+      const p = document.createElement('div');
+      p.className = 'wwf-nom-wait';
+      p.textContent = 'looking up on nomisma.org…';
+      box.appendChild(p);
+      return;
+    }
+    if (res.status === 'failed') {
+      const f = document.createElement('div');
+      f.className = 'wwf-nom-wait';
+      f.textContent = 'nomisma.org unreachable';
+      box.appendChild(f);
+      return;
+    }
+    if (res.pick) {
+      const row = document.createElement('div');
+      row.className = 'wwf-nom-row';
+      const id = document.createElement('span');
+      id.className = 'wwf-nom-id';
+      id.textContent = slug(res.pick.id);
+      id.title = res.pick.id;
+      row.appendChild(id);
+      if (NOMISMA_BY[res.pick.by]) {
+        const by = document.createElement('span');
+        by.className = 'wwf-nom-by';
+        by.textContent = NOMISMA_BY[res.pick.by];
+        row.appendChild(by);
+      }
+      const copyBtn = document.createElement('button');
+      copyBtn.className = 'wwf-nom-copy';
+      copyBtn.textContent = 'Copy';
+      copyBtn.title = 'Copy the id for the coinlabel lookup bar';
+      copyBtn.addEventListener('click', () => copyToClipboard(slug(res.pick.id), copyBtn));
+      row.appendChild(copyBtn);
+      const openA = document.createElement('a');
+      openA.className = 'wwf-nom-open';
+      openA.href = 'https://numismatics.org/ocre/id/' + slug(res.pick.id);
+      openA.target = '_blank';
+      openA.textContent = 'OCRE ↗';
+      openA.title = 'Open the record on OCRE';
+      row.appendChild(openA);
+      box.appendChild(row);
+    } else {
+      const row = document.createElement('div');
+      row.className = 'wwf-nom-row';
+      const miss = document.createElement('span');
+      miss.className = 'wwf-nom-miss';
+      miss.textContent = res.n
+        ? 'no unique match (' + res.n + ' candidates)'
+        : 'not found in OCRE';
+      row.appendChild(miss);
+      const searchA = document.createElement('a');
+      searchA.className = 'wwf-nom-open';
+      searchA.href = ocreSearchUrl(wwfLegendRuns(rowDesc(state.hits[state.current].el)));
+      searchA.target = '_blank';
+      searchA.textContent = 'Search ↗';
+      row.appendChild(searchA);
+      box.appendChild(row);
+    }
   }
 
   // Jump to hit i (wraps like Chrome's find bar). The current match keeps a
@@ -68,6 +222,7 @@
     const hit = state.hits[idx];
     hit.el.classList.add(CURRENT_CLASS);
     hit.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    triggerNomisma(hit.el);
     updateOverlayNav();
     return posResult();
   }
@@ -107,7 +262,13 @@
     state = { obv: obv || '', rev: rev || '', mint: mint || '', denom: denom || '', hits, rows, current: -1 };
     renderOverlay();
     if (hits.length) gotoHit(0);
-    return { count: hits.length, labels: hits.map((h) => h.label), rows, current: state.current };
+    return {
+      count: hits.length,
+      labels: hits.map((h) => h.label),
+      rows,
+      current: state.current,
+      nomisma: currentNomisma(),
+    };
   }
 
   function clearAll() {
@@ -119,6 +280,7 @@
   function renderOverlay() {
     overlayPosEl = null;
     overlayChipsEl = null;
+    overlayNomEl = null;
     let ov = document.getElementById(OVERLAY_ID);
     if (!state.obv && !state.rev && !state.mint) {
       if (ov) ov.remove();
@@ -179,7 +341,11 @@
     });
     overlayChipsEl = chips;
     ov.appendChild(chips);
+    overlayNomEl = document.createElement('div');
+    overlayNomEl.className = 'wwf-nom';
+    ov.appendChild(overlayNomEl);
     updateOverlayNav();
+    updateOverlayNomisma();
   }
 
   function updateOverlayNav() {
@@ -203,6 +369,7 @@
       count: state.hits.length,
       rows: state.rows,
       current: state.current,
+      nomisma: currentNomisma(),
       labels: state.hits.map((h) => h.label),
     };
   }

@@ -108,6 +108,55 @@ button {
   text-align: center;
 }
 
+#nomisma {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0 0 6px;
+  font-size: 11px;
+}
+
+#nomisma .nom-id {
+  font-family: Menlo, Consolas, monospace;
+  color: #047857;
+  overflow-wrap: anywhere;
+}
+
+#nomisma .nom-by {
+  color: #6b7280;
+  font-size: 10px;
+}
+
+#nomisma .nom-wait {
+  color: #6b7280;
+}
+
+#nomisma .nom-miss {
+  color: #b91c1c;
+}
+
+#nomisma .nom-copy {
+  padding: 1px 7px;
+  font-size: 10px;
+}
+
+#nomisma .nom-copy:disabled {
+  background: #065f46;
+  color: #a7f3d0;
+  border-color: #065f46;
+  cursor: default;
+}
+
+#nomisma .nom-open {
+  color: #1d4ed8;
+  text-decoration: none;
+}
+
+#nomisma .nom-open:hover {
+  text-decoration: underline;
+}
+
 #chips {
   display: flex;
   flex-wrap: wrap;

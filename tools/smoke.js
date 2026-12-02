@@ -138,6 +138,22 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
     check('rows scanned', r1.rows === 6, r1);
     check('rows highlighted in DOM', (await page.evaluate(() => document.querySelectorAll('.wwf-hit').length)) === 3);
 
+    // --- nomisma id lookup for the selected row (live nomisma.org query) ---
+    check('search response carries pending nomisma', r1.nomisma && r1.nomisma.status === 'pending', r1.nomisma);
+    let nom = null;
+    for (let i = 0; i < 30; i++) {
+      const st = await evalIso(`__WWF.getState()`);
+      nom = st.nomisma;
+      if (nom && nom.status === 'done') break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    check('nomisma lookup completes', nom && nom.status === 'done', nom);
+    check('nomisma id → ric.4.ss.154 (by reverse legend)', !!(nom && nom.pick && /ric\.4\.ss\.154$/.test(nom.pick.id) && nom.pick.by === 'rev'), nom && nom.pick);
+    check('overlay shows the id pill', (await page.evaluate(() => {
+      const el = document.querySelector('#wwf-overlay .wwf-nom-id');
+      return el && el.textContent;
+    })) === 'ric.4.ss.154');
+
     // --- find-bar navigation ---
     check('search lands on current 0', r1.current === 0, r1);
     check('current row 0 marked', await page.evaluate(() => {

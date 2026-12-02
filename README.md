@@ -36,8 +36,13 @@ matching types like Chrome's find bar.
   floating overlay that stays on the page after the popup closes
 - **Results chips** — the matching RIC numbers; click one to jump straight to
   that row. The current match keeps a strong highlight while you browse
-- **Zero setup** — no build step, no dependencies, no permissions; works
-  entirely against the page DOM
+- **Nomisma id for the selected piece** — the selected row is resolved to its
+  OCRE id (e.g. `ric.4.ss.154`) via a nomisma.org SPARQL query + legend
+  matching; one click copies it (for a lookup bar such as
+  [coinlabel_app](https://github.com/mgmdennis/)'s), or opens the record on
+  OCRE
+- **Zero setup** — no build step, no dependencies; works entirely against the
+  page DOM (the nomisma lookup needs one host permission)
 
 ## Screenshots
 
@@ -119,6 +124,28 @@ denomination patterns are word-boundary matches over the description (the
 trailing anchor blocks letters only, so `AE` matches every `AE23`-style
 provincial size).
 
+## Nomisma id lookup
+
+With a row selected (the current match), the extension resolves the piece's
+**nomisma.org / OCRE id**:
+
+1. The row's RIC number (heading cell, e.g. `154`) and its raw legend runs
+   (obverse + reverse) are extracted from the description
+2. A SPARQL query against `https://nomisma.org/query` (which mirrors OCRE)
+   fetches every OCRE type whose id ends in that number — the number alone is
+   ambiguous across ~20 RIC volumes
+3. The candidates are legend-matched against the row, in tiers:
+   a unique candidate matching **both** legends wins; otherwise a unique
+   **reverse** match (WildWinds `var` rows often carry an unlisted obverse
+   variant — the reverse still names the type); otherwise a unique obverse
+   match; otherwise the single candidate if there is only one
+4. The id is shown in the overlay and the popup with a confidence note
+   (`by reverse legend` etc.), a **Copy** button, and an **OCRE ↗** link.
+   No unique id → an OCRE search link is offered instead
+
+The query runs in the extension's service worker (MV3 content scripts can't
+fetch cross-origin) and is cached per row while you browse.
+
 ## Limitations
 
 - Matching depends on WildWinds' row layout (heading cell + description cell,
@@ -129,6 +156,10 @@ provincial size).
   by their Latin portions only
 - Denomination `As` matches the literal word "as", so the occasional prose "as"
   in a description can slip in — eyeball the highlights
+- The nomisma id lookup targets **OCRE** (`ric.*`); rows citing other
+  corpora (RRC, RSC-only, provincial RPC) resolve to "no unique id" with a
+  search link. Old-edition numbering on some WildWinds pages (e.g. Hadrian's
+  old RIC II) means the id may not exist in OCRE's 2nd edition at all
 - Chrome ≥ 137 ignores the `--load-extension` flag for automated testing; the
   smoke test loads the extension via CDP `Extensions.loadUnpacked` instead
   (irrelevant for normal use)
@@ -139,7 +170,8 @@ Pure content-script extension: no build, no dependencies.
 
 ```text
 core.js          pure matching logic (also require-able from Node for tests)
-content.js/.css  row detection, highlighting, overlay, navigation
+content.js/.css  row detection, highlighting, overlay, navigation, id lookup UI
+background.js    service worker: nomisma.org SPARQL fetches (MV3 cross-origin)
 popup.html/.css/.js  the toolbar popup
 screenshots/     README images (regenerate with tools/screenshot.js)
 tools/           make-icons.js (dependency-free PNG icon generator)
@@ -161,6 +193,8 @@ node tools/make-icons.js
 
 ## Version history
 
+- **1.4.0** — nomisma.org / OCRE id lookup for the selected row (SPARQL +
+  legend matching, copy button, OCRE link)
 - **1.3.0** — denomination filter (dropdown + free text, word-boundary match)
 - **1.2.0** — find-bar navigation (Enter / Shift+Enter, ▲▼, "x of X", wraps)
 - **1.1.0** — rewrite for the real WildWinds row structure (spaced-slash
