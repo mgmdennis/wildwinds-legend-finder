@@ -329,6 +329,11 @@
     nextBtn.addEventListener('click', nextHit);
     nav.append(prevBtn, overlayPosEl, nextBtn);
     ov.appendChild(nav);
+    // the nomisma id box is pinned above the chips so it never needs
+    // scrolling to reach — the chip list scrolls internally instead
+    overlayNomEl = document.createElement('div');
+    overlayNomEl.className = 'wwf-nom';
+    ov.appendChild(overlayNomEl);
     const chips = document.createElement('div');
     chips.className = 'wwf-chips';
     state.hits.forEach((h, i) => {
@@ -341,9 +346,6 @@
     });
     overlayChipsEl = chips;
     ov.appendChild(chips);
-    overlayNomEl = document.createElement('div');
-    overlayNomEl.className = 'wwf-nom';
-    ov.appendChild(overlayNomEl);
     updateOverlayNav();
     updateOverlayNomisma();
   }

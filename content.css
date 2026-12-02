@@ -17,7 +17,7 @@
   bottom: 14px;
   z-index: 2147483647;
   width: 256px;
-  max-height: 46vh;
+  max-height: 70vh;
   overflow: auto;
   background: #111827;
   color: #e5e7eb;
@@ -34,6 +34,16 @@
 
 #wwf-overlay * {
   box-sizing: border-box;
+}
+
+#wwf-overlay .wwf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  max-height: min(30vh, 240px);
+  overflow-y: auto;
 }
 
 #wwf-overlay .wwf-head {
@@ -93,14 +103,6 @@
   text-align: center;
 }
 
-#wwf-overlay .wwf-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-}
-
 #wwf-overlay .wwf-chip {
   background: #1f2937;
   color: #fbbf24;
@@ -126,8 +128,7 @@
 #wwf-overlay .wwf-nom {
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px solid #374151;
-}
+  border-top: 1px solid #374151;}
 
 #wwf-overlay .wwf-nom-label {
   color: #9ca3af;

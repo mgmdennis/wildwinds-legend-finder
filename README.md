@@ -193,6 +193,9 @@ node tools/make-icons.js
 
 ## Version history
 
+- **1.4.1** — overlay layout: the nomisma id box is pinned above the results
+  chips (chips scroll internally), so the id is always in view without
+  scrolling — same for the popup
 - **1.4.0** — nomisma.org / OCRE id lookup for the selected row (SPARQL +
   legend matching, copy button, OCRE link)
 - **1.3.0** — denomination filter (dropdown + free text, word-boundary match)

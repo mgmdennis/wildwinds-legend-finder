@@ -162,6 +162,12 @@ function cdp(wsUrl) {
     });
     console.log('search:', JSON.stringify(r.result.value));
     await new Promise((r2) => setTimeout(r2, 1200)); // let smooth scroll settle
+    // wait for the nomisma id to resolve so the README shot shows the full UI
+    for (let i = 0; i < 20; i++) {
+      const done = await page.evaluate(() => !!document.querySelector('#wwf-overlay .wwf-nom-id'));
+      if (done) break;
+      await new Promise((r2) => setTimeout(r2, 500));
+    }
     await page.screenshot({ path: path.join(OUT, 'page.png') });
     console.log('wrote screenshots/page.png');
 
