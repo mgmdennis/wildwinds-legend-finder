@@ -235,6 +235,16 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
       const hits = document.querySelectorAll('.wwf-matched');
       return hits[3].classList.contains('wwf-focus') && document.querySelectorAll('.wwf-focus').length === 1;
     }));
+    check('focus row has glow + elevation shadows', await page.evaluate(() => {
+      const el = document.querySelector('.wwf-focus');
+      const cs = getComputedStyle(el);
+      return (
+        cs.outlineColor === 'rgb(245, 158, 11)' &&
+        cs.outlineWidth === '2px' &&
+        cs.filter.includes('brightness') &&
+        (cs.filter.match(/drop-shadow/g) || []).length === 3
+      );
+    }));
     const sfOff = await evalIso(`__WWF.setFilter(false)`);
     check('setFilter(false) restores highlights', await page.evaluate(() =>
       !document.body.classList.contains('wwf-filter-on') &&

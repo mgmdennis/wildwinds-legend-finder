@@ -200,6 +200,9 @@ node tools/make-icons.js
 
 ## Version history
 
+- **1.5.1** — the selected row in hide-others mode now sticks out: amber
+  glow + layered elevation shadows + brightness lift (filter-based, the
+  row's own colours are untouched)
 - **1.5.0** — hide-others mode (checkbox in popup + overlay): non-matching
   coin rows are hidden, matched rows keep their own colours, the current
   match is outlined only

@@ -17,10 +17,18 @@ body.wwf-filter-on .wwf-row:not(.wwf-matched) {
   display: none !important;
 }
 
-.wwf-focus,
-.wwf-focus > td,
-.wwf-focus > th {
-  outline: 2px solid #b45309 !important;
+/* The selected row "sticks out": an amber outline, an amber glow hugging it
+   (drop-shadow), and a two-layer elevation shadow so the row lifts off the
+   page — plus a brightness bump. Its original colours are untouched
+   (filter-based, no repaint). */
+.wwf-focus {
+  outline: 2px solid #f59e0b !important;
+  outline-offset: 1px;
+  filter:
+    brightness(1.15)
+    drop-shadow(0 0 12px rgba(245, 158, 11, 0.5))
+    drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35))
+    drop-shadow(0 10px 24px rgba(0, 0, 0, 0.45));
 }
 
 #wwf-overlay {
