@@ -11,6 +11,18 @@
   outline: 2px solid #b45309 !important;
 }
 
+/* Filter mode: matched rows keep their own colours (no yellow), the
+   current match is outlined only, and non-matching coin rows are hidden. */
+body.wwf-filter-on .wwf-row:not(.wwf-matched) {
+  display: none !important;
+}
+
+.wwf-focus,
+.wwf-focus > td,
+.wwf-focus > th {
+  outline: 2px solid #b45309 !important;
+}
+
 #wwf-overlay {
   position: fixed;
   right: 14px;
@@ -101,6 +113,22 @@
   color: #9ca3af;
   min-width: 46px;
   text-align: center;
+}
+
+#wwf-overlay .wwf-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 6px;
+  font-size: 11px;
+  color: #9ca3af;
+  cursor: pointer;
+  user-select: none;
+}
+
+#wwf-overlay .wwf-filter-row input {
+  margin: 0;
+  cursor: pointer;
 }
 
 #wwf-overlay .wwf-chip {

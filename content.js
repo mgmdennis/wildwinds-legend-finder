@@ -1,9 +1,13 @@
 (() => {
   const HIT_CLASS = 'wwf-hit';
   const CURRENT_CLASS = 'wwf-current';
+  const MATCHED_CLASS = 'wwf-matched'; // filter-mode marker: no visual style
+  const FOCUS_CLASS = 'wwf-focus'; // filter-mode current match: outline only
+  const ROW_CLASS = 'wwf-row'; // marks coin rows the extension knows about
+  const FILTER_BODY_CLASS = 'wwf-filter-on';
   const OVERLAY_ID = 'wwf-overlay';
 
-  let state = { obv: '', rev: '', mint: '', denom: '', hits: [], rows: 0, current: -1 };
+  let state = { obv: '', rev: '', mint: '', denom: '', filter: false, hits: [], rows: 0, current: -1 };
   let overlayPosEl = null;
   let overlayChipsEl = null;
   let overlayNomEl = null;
@@ -48,8 +52,32 @@
   }
 
   function clearMarks() {
-    document.querySelectorAll('.' + HIT_CLASS).forEach((el) => el.classList.remove(HIT_CLASS));
-    document.querySelectorAll('.' + CURRENT_CLASS).forEach((el) => el.classList.remove(CURRENT_CLASS));
+    [HIT_CLASS, CURRENT_CLASS, MATCHED_CLASS, FOCUS_CLASS].forEach((cls) => {
+      document.querySelectorAll('.' + cls).forEach((el) => el.classList.remove(cls));
+    });
+    document.body.classList.remove(FILTER_BODY_CLASS);
+  }
+
+  // Apply the current view mode to the hits: highlight mode paints matched
+  // rows yellow (.wwf-hit) and the current row strongly (.wwf-current);
+  // filter mode leaves row colours alone, hides non-matching coin rows via
+  // the body class, and outlines only the current match (.wwf-focus).
+  function applyMatchMarks() {
+    const queryActive = !!(state.obv || state.rev || state.mint || state.denom);
+    document.body.classList.toggle(FILTER_BODY_CLASS, state.filter && queryActive);
+    state.hits.forEach((h, i) => {
+      h.el.classList.toggle(MATCHED_CLASS, state.filter);
+      h.el.classList.toggle(HIT_CLASS, !state.filter);
+      h.el.classList.toggle(FOCUS_CLASS, state.filter && i === state.current);
+      h.el.classList.toggle(CURRENT_CLASS, !state.filter && i === state.current);
+    });
+  }
+
+  function setFilter(on) {
+    state.filter = !!on;
+    applyMatchMarks();
+    renderOverlay();
+    return { ok: true, filter: state.filter };
   }
 
   function posResult() {
@@ -256,9 +284,10 @@
     }
     const idx = ((i % n) + n) % n;
     document.querySelectorAll('.' + CURRENT_CLASS).forEach((el) => el.classList.remove(CURRENT_CLASS));
+    document.querySelectorAll('.' + FOCUS_CLASS).forEach((el) => el.classList.remove(FOCUS_CLASS));
     state.current = idx;
     const hit = state.hits[idx];
-    hit.el.classList.add(CURRENT_CLASS);
+    hit.el.classList.add(state.filter ? FOCUS_CLASS : CURRENT_CLASS);
     hit.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
     triggerNomisma(hit.el);
     updateOverlayNav();
@@ -287,17 +316,27 @@
       const candidates = findCandidates();
       rows = candidates.length;
       for (const el of candidates) {
+        el.classList.add(ROW_CLASS); // marks known coin rows for filter mode
         const raw = cleanText(el);
         const desc = rowDesc(el);
         const head =
           el.tagName === 'TR' && el.cells && el.cells.length ? cleanText(el.cells[0]).trim() : '';
         if (wwfMatchRow(desc, raw, pats).hit) {
-          el.classList.add(HIT_CLASS);
           hits.push({ el, label: wwfRicLabel(desc, head) });
         }
       }
     }
-    state = { obv: obv || '', rev: rev || '', mint: mint || '', denom: denom || '', hits, rows, current: -1 };
+    state = {
+      obv: obv || '',
+      rev: rev || '',
+      mint: mint || '',
+      denom: denom || '',
+      filter: state.filter,
+      hits,
+      rows,
+      current: -1,
+    };
+    applyMatchMarks();
     renderOverlay();
     if (hits.length) gotoHit(0);
     return {
@@ -311,7 +350,7 @@
 
   function clearAll() {
     clearMarks();
-    state = { obv: '', rev: '', mint: '', denom: '', hits: [], rows: 0, current: -1 };
+    state = { obv: '', rev: '', mint: '', denom: '', filter: state.filter, hits: [], rows: 0, current: -1 };
     renderOverlay();
   }
 
@@ -367,6 +406,15 @@
     nextBtn.addEventListener('click', nextHit);
     nav.append(prevBtn, overlayPosEl, nextBtn);
     ov.appendChild(nav);
+    const filterRow = document.createElement('label');
+    filterRow.className = 'wwf-filter-row';
+    const filterChk = document.createElement('input');
+    filterChk.type = 'checkbox';
+    filterChk.checked = !!state.filter;
+    filterChk.addEventListener('change', () => setFilter(filterChk.checked));
+    filterRow.append(filterChk, document.createTextNode(' hide others'));
+    filterRow.title = 'Hide rows that don\'t match; matched rows keep their own colours and the current one is outlined';
+    ov.appendChild(filterRow);
     // the nomisma id box is pinned above the chips so it never needs
     // scrolling to reach — the chip list scrolls internally instead
     overlayNomEl = document.createElement('div');
@@ -406,6 +454,7 @@
       rev: state.rev,
       mint: state.mint,
       denom: state.denom,
+      filter: state.filter,
       count: state.hits.length,
       rows: state.rows,
       current: state.current,
@@ -420,10 +469,11 @@
     else if (msg.type === 'next') sendResponse(nextHit());
     else if (msg.type === 'prev') sendResponse(prevHit());
     else if (msg.type === 'goto') sendResponse(gotoHit(msg.index));
+    else if (msg.type === 'setFilter') sendResponse(setFilter(!!msg.on));
     else if (msg.type === 'clear') { clearAll(); sendResponse({ ok: true }); }
     else if (msg.type === 'getState') sendResponse(snapshot());
     return false;
   });
 
-  window.__WWF = { search, next: nextHit, prev: prevHit, goto: gotoHit, clear: clearAll, getState: snapshot };
+  window.__WWF = { search, next: nextHit, prev: prevHit, goto: gotoHit, setFilter, clear: clearAll, getState: snapshot };
 })();

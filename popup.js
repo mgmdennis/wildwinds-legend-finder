@@ -10,6 +10,7 @@ const posEl = $('pos');
 const nomEl = $('nomisma');
 const chipsEl = $('chips');
 const statusEl = $('status');
+const filterChkEl = $('filterChk');
 let tabId = null;
 let debounceTimer = null;
 let lastQuery = null;
@@ -204,6 +205,11 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+filterChkEl.addEventListener('change', () => {
+  if (tabId == null) return;
+  chrome.tabs.sendMessage(tabId, { type: 'setFilter', on: filterChkEl.checked }, () => void chrome.runtime.lastError);
+});
+
 $('prevBtn').addEventListener('click', () => nav('prev'));
 $('nextBtn').addEventListener('click', () => nav('next'));
 
@@ -241,6 +247,7 @@ chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
       showStatus('Open or reload a WildWinds page, then reopen this popup.');
       return;
     }
+    filterChkEl.checked = !!(res && res.filter);
     if (res && (res.obv || res.rev || res.mint || res.denom)) {
       obvEl.value = res.obv;
       revEl.value = res.rev;

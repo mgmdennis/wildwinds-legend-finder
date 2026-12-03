@@ -36,6 +36,9 @@ matching types like Chrome's find bar.
   floating overlay that stays on the page after the popup closes
 - **Results chips** — the matching RIC numbers; click one to jump straight to
   that row. The current match keeps a strong highlight while you browse
+- **Hide-others mode** — a checkbox in the popup and the overlay hides every
+  non-matching coin row; matched rows keep their own colours (no yellow) and
+  the current match is outlined only
 - **Nomisma id for the selected piece** — the selected row is resolved to its
   OCRE id (e.g. `ric.4.ss.154`) via a nomisma.org SPARQL query + legend
   matching; one click copies it (for a lookup bar such as
@@ -197,6 +200,9 @@ node tools/make-icons.js
 
 ## Version history
 
+- **1.5.0** — hide-others mode (checkbox in popup + overlay): non-matching
+  coin rows are hidden, matched rows keep their own colours, the current
+  match is outlined only
 - **1.4.2** — letter-suffixed RIC numbers (`21b`) fall back to the base
   number when the suffix has no legend-based match in OCRE, labelled as the
   base type

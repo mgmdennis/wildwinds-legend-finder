@@ -214,6 +214,35 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
       return el && el.textContent;
     })) === 'base type for RIC 154B');
 
+    // --- filter mode: hide non-matching rows, outline the current match ---
+    const sf = await evalIso(`__WWF.setFilter(true)`);
+    check('setFilter(true) acknowledged', !!(sf && sf.filter === true), sf);
+    check('body gets filter class', await page.evaluate(() => document.body.classList.contains('wwf-filter-on')));
+    check('matched rows marked but not painted', await page.evaluate(() =>
+      document.querySelectorAll('.wwf-matched').length === 4 &&
+      document.querySelectorAll('.wwf-hit').length === 0 &&
+      document.querySelectorAll('.wwf-current').length === 0
+    ));
+    check('non-matching coin rows hidden', await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('tr.wwf-row:not(.wwf-matched)')];
+      return rows.length === 3 && rows.every((r) => getComputedStyle(r).display === 'none');
+    }));
+    check('nav junk rows still visible', await page.evaluate(() => {
+      const junk = [...document.querySelectorAll('tr:not(.wwf-row)')];
+      return junk.length > 0 && junk.every((r) => getComputedStyle(r).display !== 'none');
+    }));
+    check('current match outlined only (wwf-focus)', await page.evaluate(() => {
+      const hits = document.querySelectorAll('.wwf-matched');
+      return hits[3].classList.contains('wwf-focus') && document.querySelectorAll('.wwf-focus').length === 1;
+    }));
+    const sfOff = await evalIso(`__WWF.setFilter(false)`);
+    check('setFilter(false) restores highlights', await page.evaluate(() =>
+      !document.body.classList.contains('wwf-filter-on') &&
+      document.querySelectorAll('.wwf-hit').length === 4 &&
+      document.querySelectorAll('.wwf-matched').length === 0 &&
+      [...document.querySelectorAll('tr.wwf-row:not(.wwf-hit)')].every((r) => getComputedStyle(r).display !== 'none')
+    ));
+
     check('AND with mint Rome → 1', (await evalIso(`__WWF.search('SEVERVS','','Rome')`)).count === 1);
     check('obv MARTI → 0 (side isolation)', (await evalIso(`__WWF.search('MARTI','','')`)).count === 0);
     check('rev MARTI → 1', (await evalIso(`__WWF.search('','MARTI','')`)).count === 1);
