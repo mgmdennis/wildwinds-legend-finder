@@ -55,7 +55,39 @@
     [HIT_CLASS, CURRENT_CLASS, MATCHED_CLASS, FOCUS_CLASS].forEach((cls) => {
       document.querySelectorAll('.' + cls).forEach((el) => el.classList.remove(cls));
     });
+    clearAllFocusBg();
     document.body.classList.remove(FILTER_BODY_CLASS);
+  }
+
+  // drop-shadow casts around PAINTED pixels — transparent cells would leave
+  // only the text glyphs in the silhouette, shadowing the text itself. While
+  // a row is focused (filter mode), fill the row strip with the colour it
+  // already appears to have (resolved from its ancestors) so the shadow wraps
+  // the row BOX instead. The inline fill is removed when focus leaves.
+  function setFocusBg(el, on) {
+    if (!el || el.tagName !== 'TR') return;
+    if (on) {
+      if (getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)') return;
+      let p = el.parentElement;
+      let bg = '';
+      while (p) {
+        const c = getComputedStyle(p).backgroundColor;
+        if (c && c !== 'rgba(0, 0, 0, 0)') {
+          bg = c;
+          break;
+        }
+        p = p.parentElement;
+      }
+      el.dataset.wwfSolid = '1';
+      el.style.backgroundColor = bg || '#ffffff';
+    } else if (el.dataset.wwfSolid) {
+      el.style.backgroundColor = '';
+      delete el.dataset.wwfSolid;
+    }
+  }
+
+  function clearAllFocusBg() {
+    document.querySelectorAll('[data-wwf-solid]').forEach((el) => setFocusBg(el, false));
   }
 
   // Apply the current view mode to the hits: highlight mode paints matched
@@ -65,12 +97,16 @@
   function applyMatchMarks() {
     const queryActive = !!(state.obv || state.rev || state.mint || state.denom);
     document.body.classList.toggle(FILTER_BODY_CLASS, state.filter && queryActive);
+    clearAllFocusBg();
     state.hits.forEach((h, i) => {
       h.el.classList.toggle(MATCHED_CLASS, state.filter);
       h.el.classList.toggle(HIT_CLASS, !state.filter);
       h.el.classList.toggle(FOCUS_CLASS, state.filter && i === state.current);
       h.el.classList.toggle(CURRENT_CLASS, !state.filter && i === state.current);
     });
+    if (state.filter && state.current >= 0 && state.hits[state.current]) {
+      setFocusBg(state.hits[state.current].el, true);
+    }
   }
 
   function setFilter(on) {
@@ -285,9 +321,11 @@
     const idx = ((i % n) + n) % n;
     document.querySelectorAll('.' + CURRENT_CLASS).forEach((el) => el.classList.remove(CURRENT_CLASS));
     document.querySelectorAll('.' + FOCUS_CLASS).forEach((el) => el.classList.remove(FOCUS_CLASS));
+    clearAllFocusBg();
     state.current = idx;
     const hit = state.hits[idx];
     hit.el.classList.add(state.filter ? FOCUS_CLASS : CURRENT_CLASS);
+    if (state.filter) setFocusBg(hit.el, true);
     hit.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
     triggerNomisma(hit.el);
     updateOverlayNav();

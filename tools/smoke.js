@@ -245,12 +245,23 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
         (cs.filter.match(/drop-shadow/g) || []).length === 3
       );
     }));
+    check('focus row solidified so the shadow wraps the box, not the text', await page.evaluate(() => {
+      const el = document.querySelector('.wwf-focus');
+      return (
+        el.tagName === 'TR' &&
+        getComputedStyle(el).backgroundColor === 'rgb(255, 255, 255)' &&
+        el.dataset.wwfSolid === '1'
+      );
+    }));
     const sfOff = await evalIso(`__WWF.setFilter(false)`);
     check('setFilter(false) restores highlights', await page.evaluate(() =>
       !document.body.classList.contains('wwf-filter-on') &&
       document.querySelectorAll('.wwf-hit').length === 4 &&
       document.querySelectorAll('.wwf-matched').length === 0 &&
       [...document.querySelectorAll('tr.wwf-row:not(.wwf-hit)')].every((r) => getComputedStyle(r).display !== 'none')
+    ));
+    check('focus fill removed on unfocus', await page.evaluate(() =>
+      document.querySelectorAll('[data-wwf-solid]').length === 0
     ));
 
     check('AND with mint Rome → 1', (await evalIso(`__WWF.search('SEVERVS','','Rome')`)).count === 1);

@@ -200,6 +200,9 @@ node tools/make-icons.js
 
 ## Version history
 
+- **1.5.2** — the glow/elevation shadows now wrap the row BOX, not the text
+  (the focused row is transiently filled with the colour it already appears
+  to have, so `drop-shadow` casts around the strip instead of the glyphs)
 - **1.5.1** — the selected row in hide-others mode now sticks out: amber
   glow + layered elevation shadows + brightness lift (filter-based, the
   row's own colours are untouched)
