@@ -55,15 +55,22 @@ function wwfLegendRegex(pat) {
 }
 
 // Mint-mark / raw-text patterns: case-insensitive substring match, same
-// wildcards, nothing stripped.
+// wildcards, nothing stripped. ^ and $ anchor to TOKEN boundaries: "^Q$" is
+// a standalone Q (an exergue mark), not every letter Q; the \b is only
+// emitted next to a word char (parens etc. anchor themselves).
 function wwfMintRegex(pat) {
   if (pat == null) return null;
+  const chars = Array.from(String(pat));
   let out = '';
-  for (const ch of String(pat)) {
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
     if (ch === '*') out += '.*';
     else if (ch === '?') out += '.';
-    else if (ch === '^' || ch === '$') out += ch;
-    else out += wwfEscapeLiteral(ch);
+    else if (ch === '^' || ch === '$') {
+      const next = chars[i + 1] || '';
+      const prev = chars[i - 1] || '';
+      if (ch === '^' ? /[A-Z0-9]/i.test(next) : /[A-Z0-9]/i.test(prev)) out += '\\b';
+    } else out += wwfEscapeLiteral(ch);
   }
   return out ? new RegExp(out, 'i') : null;
 }

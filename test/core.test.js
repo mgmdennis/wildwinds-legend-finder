@@ -157,6 +157,17 @@ check('mint regex is case-insensitive + wildcard', () => {
   assert.ok(wwfMintRegex('SISC*').test(ROW_A));
 });
 
+check('mint ^/$ anchor to tokens (exergue marks)', () => {
+  assert.ok(wwfMintRegex('^Q$').test('(in ex. Q)'));
+  assert.ok(wwfMintRegex('^Q$').test('Q in exergue.'));
+  assert.ok(!wwfMintRegex('^Q$').test('AQ, SISC'));
+  assert.ok(!wwfMintRegex('^Q$').test('aquila'));
+  assert.ok(wwfMintRegex('^SISC').test('SISC in exergue'));
+  assert.ok(wwfMintRegex('^SISC').test('Siscia')); // token STARTS with SISC
+  assert.ok(!wwfMintRegex('SISC$').test('Siscia')); // token doesn't END with SISC
+  assert.ok(wwfMintRegex('SISC$').test('in exergue: SISC'));
+});
+
 check('denom: word match on the description', () => {
   assert.ok(match(REAL_134, denom('Denarius')).hit);
   assert.ok(match(REAL_134, denom('denarius')).hit);

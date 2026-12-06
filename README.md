@@ -129,10 +129,11 @@ The extension:
 4. Highlights matching rows, collects their RIC numbers for the chips, and
    wires up the navigation
 
-Mint patterns are plain case-insensitive substrings over the whole row;
-denomination patterns are word-boundary matches over the description (the
-trailing anchor blocks letters only, so `AE` matches every `AE23`-style
-provincial size).
+Mint patterns are case-insensitive substrings over the whole row, with
+`^`/`$` anchoring to **token boundaries** — `^Q$` finds a standalone exergue
+mark `Q`, not every letter Q in the row. Denomination patterns are
+word-boundary matches over the description (the trailing anchor blocks
+letters only, so `AE` matches every `AE23`-style provincial size).
 
 ## Nomisma id lookup
 
@@ -207,6 +208,8 @@ node tools/make-icons.js
 
 ## Version history
 
+- **1.7.2** — `^`/`$` work on the mint-mark field too: token-boundary
+  anchors (`^Q$` = standalone Q exergue mark; `^SISC` = token starts with)
 - **1.7.1** — expand button on the image card (⤢) doubles it in both
   dimensions; ⤡ collapses back; the choice sticks while the card lives
 - **1.7.0** — image preview: the selected row's coin photo pops up in a small

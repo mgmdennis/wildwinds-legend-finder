@@ -22,7 +22,7 @@ const PAGE = `<!doctype html><html><body>
 <tr><td bgcolor="#C0C0C0">RIC 105</td><td>Septimius Severus AR Denarius. 197 AD. L SEPT SEV PERT AVG IMP VIIII, laureate head right / Rev: P M TR P V COS II P P, Genius, naked, standing half-left, holding patera, sacrificing over altar, and corn ears. Cohen 437. </td><td><A HREF="RIC_0105.txt">Text</A></td><td><A HREF="RIC_0105.jpg">Image</A></td></tr>
 <tr><td bgcolor="#C0C0C0">RIC 302A<br>ADD</td><td>Septimius Severus. AD 193-211. AR Denarius (18mm, 3.41 g, 12h). Rome mint. Struck AD 210. SEVERVS PIVS AVG, Laureate head right / VICTORIAE BRIT, Victory walking right, holding palm and wreath. RIC IV 302v; RSC 727v. (Obverse legend with this reverse type unlisted in RIC). </td><td><A HREF="RIC_0302v.txt">Text</A></td><td><A HREF="RIC_0302v.jpg">Image</A></td></tr>
 <tr><td>RIC 259b</td><td>Antoninianus, Siscia. Obv: IMP C LAELIANVS P F AVG, radiate bust right. Rev: FELICITAS AVG, Felicitas standing left, holding cornucopia. Q in exergue.</td></tr>
-<tr><td bgcolor="#C0C0C0">RIC 100</td><td>Septimius Severus AR Denarius. Struck 200/1 AD. SEVERVS AVG PART MAX, laureate head right / MONETA AVGG, Moneta standing left, holding scales and corn. RIC 100;</td></tr>
+<tr><td bgcolor="#C0C0C0">RIC 100</td><td>Septimius Severus AR Denarius. Struck 200/1 AD. SEVERVS AVG PART MAX, laureate head right / MONETA AVGG, Moneta standing left, holding scales and corn. RIC 100; eagle on the aquila.</td></tr>
 <tr><td bgcolor="#C0C0C0">RIC 154b</td><td>Septimius Severus, AR denarius, struck AD 201-210. 3.31 g. SEVERVS AVG PART MAX, laureate head right. / AEQVITAS AVGG, Severus seated left on curule chair. RIC 154b;</td></tr>
 <tr><td bgcolor="#C0C0C0">RIC 555</td><td>Caracalla, AR quinarius, 1.9g, M AVR ANTONINVS AVG, laureate head right / VICTORIA AVG, Victory standing left, holding wreath and palm. RIC 555;</td></tr>
 </table>
@@ -143,11 +143,11 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
     // --- nomisma id lookup for the selected row (live nomisma.org query) ---
     check('search response carries pending nomisma', r1.nomisma && r1.nomisma.status === 'pending', r1.nomisma);
     let nom = null;
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 40; i++) {
       const st = await evalIso(`__WWF.getState()`);
       nom = st.nomisma;
       if (nom && nom.status === 'done') break;
-      await new Promise((r) => setTimeout(r, 500));
+      await new Promise((r) => setTimeout(r, 1000));
     }
     check('nomisma lookup completes', nom && nom.status === 'done', nom);
     check('nomisma id → ric.4.ss.154 (by reverse legend)', !!(nom && nom.pick && /ric\.4\.ss\.154$/.test(nom.pick.id) && nom.pick.by === 'rev'), nom && nom.pick);
@@ -203,11 +203,11 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
     // --- RIC 154b: letter suffix absent in OCRE → base-number fallback ---
     await evalIso(`__WWF.goto(3)`);
     let nomB = null;
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 50; i++) {
       const st = await evalIso(`__WWF.getState()`);
       nomB = st.nomisma;
       if (nomB && nomB.status === 'done') break;
-      await new Promise((r) => setTimeout(r, 500));
+      await new Promise((r) => setTimeout(r, 1000));
     }
     check('154b falls back to base 154 (by legends)', !!(nomB && nomB.pick && /ric\.4\.ss\.154$/.test(nomB.pick.id) && nomB.pick.by === 'legends' && nomB.pick.baseOf === '154B'), nomB && nomB.pick);
     check('overlay shows base-type annotation', (await page.evaluate(() => {
@@ -277,6 +277,8 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
     check('marker-style row still matches: LAELIANVS → 1', (await evalIso(`__WWF.search('LAELIANVS','','')`)).count === 1);
     check('200/1 row: obv MONETA → 0', (await evalIso(`__WWF.search('MONETA','','')`)).count === 0);
     check('200/1 row: rev MONETA → 1', (await evalIso(`__WWF.search('','MONETA','')`)).count === 1);
+    check('mint ^Q$ → 1 (standalone exergue mark)', (await evalIso(`__WWF.search('','','^Q$')`)).count === 1);
+    check('mint plain Q → 5 (AEQVITAS, aquila, quinarius, exergue Q)', (await evalIso(`__WWF.search('','','Q')`)).count === 5);
 
     const d1 = await evalIso(`__WWF.search('','','','Denarius')`);
     check('denom Denarius → 6 (antoninianus row out)', d1.count === 6, d1);
