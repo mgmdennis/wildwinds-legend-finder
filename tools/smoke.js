@@ -317,6 +317,27 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
       return !!(c && c.style.display !== 'none' && c.querySelector('img') &&
         c.querySelector('img').src.includes('RIC_0154_var.jpg'));
     }));
+    // expand toggle: 2× width and 2× image height, then collapse back
+    await page.evaluate(() => document.querySelector('#wwf-image-card .wwf-img-expand').click());
+    check('expand doubles the card', await page.evaluate(() => {
+      const c = document.getElementById('wwf-image-card');
+      const cs = getComputedStyle(c);
+      return (
+        c.classList.contains('wwf-img-expanded') &&
+        cs.width === '460px' &&
+        getComputedStyle(c.querySelector('img')).maxHeight === '560px'
+      );
+    }));
+    await page.evaluate(() => document.querySelector('#wwf-image-card .wwf-img-expand').click());
+    check('collapse restores normal size', await page.evaluate(() => {
+      const c = document.getElementById('wwf-image-card');
+      const cs = getComputedStyle(c);
+      return (
+        !c.classList.contains('wwf-img-expanded') &&
+        cs.width !== '460px' &&
+        getComputedStyle(c.querySelector('img')).maxHeight === '280px'
+      );
+    }));
     await evalIso(`__WWF.clear()`);
     check('clear after image shows hides card', await page.evaluate(() => {
       const c = document.getElementById('wwf-image-card');

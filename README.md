@@ -42,7 +42,8 @@ matching types like Chrome's find bar.
   lifted with a glow
 - **Image preview** — about a second after you settle on a match, a small
   card appears beside the overlay with that row's coin photo (preloaded
-  while you read, click to open the full image, × to dismiss)
+  while you read, click to open the full image, × to dismiss, ⤢ to expand
+  it to double size and ⤡ back)
 - **Nomisma id for the selected piece** — the selected row is resolved to its
   OCRE id (e.g. `ric.4.ss.154`) via a nomisma.org SPARQL query + legend
   matching; one click copies it (for a lookup bar such as
@@ -206,6 +207,8 @@ node tools/make-icons.js
 
 ## Version history
 
+- **1.7.1** — expand button on the image card (⤢) doubles it in both
+  dimensions; ⤡ collapses back; the choice sticks while the card lives
 - **1.7.0** — image preview: the selected row's coin photo pops up in a small
   card ~1s after the selection settles (preloaded, click to enlarge, × to
   dismiss)

@@ -139,6 +139,7 @@
   let imageCardImg = null;
   let imageCardLink = null;
   let imageCardNote = null;
+  let imageCardExpand = null;
   let imageDismissed = false;
 
   function findImageUrl(el) {
@@ -160,6 +161,13 @@
     if (imageCardEl) imageCardEl.style.display = 'none';
   }
 
+  function setImageExpanded(on) {
+    if (!imageCardEl) return;
+    imageCardEl.classList.toggle('wwf-img-expanded', !!on);
+    imageCardExpand.textContent = on ? '⤡' : '⤢';
+    imageCardExpand.title = on ? 'Collapse back to normal size' : 'Expand to double size';
+  }
+
   function ensureImageCard() {
     if (imageCardEl) return;
     imageCardEl = document.createElement('div');
@@ -172,6 +180,12 @@
       imageDismissed = true;
       hideImageCard();
     });
+    imageCardExpand = document.createElement('button');
+    imageCardExpand.className = 'wwf-img-expand';
+    imageCardExpand.textContent = '⤢';
+    imageCardExpand.addEventListener('click', () =>
+      setImageExpanded(!imageCardEl.classList.contains('wwf-img-expanded'))
+    );
     imageCardLink = document.createElement('a');
     imageCardLink.target = '_blank';
     imageCardLink.title = 'Open the full image';
@@ -180,8 +194,9 @@
     imageCardLink.appendChild(imageCardImg);
     imageCardNote = document.createElement('div');
     imageCardNote.className = 'wwf-img-note';
-    imageCardEl.append(close, imageCardLink, imageCardNote);
+    imageCardEl.append(close, imageCardExpand, imageCardLink, imageCardNote);
     document.body.appendChild(imageCardEl);
+    setImageExpanded(false);
   }
 
   function showImageCard(url) {
