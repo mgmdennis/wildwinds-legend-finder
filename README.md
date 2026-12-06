@@ -36,9 +36,10 @@ matching types like Chrome's find bar.
   floating overlay that stays on the page after the popup closes
 - **Results chips** — the matching RIC numbers; click one to jump straight to
   that row. The current match keeps a strong highlight while you browse
-- **Hide-others mode** — a checkbox in the popup and the overlay hides every
-  non-matching coin row; matched rows keep their own colours (no yellow) and
-  the current match is outlined only
+- **Hide-others mode** — a checkbox in the popup (bottom) and the overlay
+  (bottom, below the chips) hides every non-matching coin row; matched rows
+  keep their own colours (no yellow) and the current match is outlined and
+  lifted with a glow
 - **Nomisma id for the selected piece** — the selected row is resolved to its
   OCRE id (e.g. `ric.4.ss.154`) via a nomisma.org SPARQL query + legend
   matching; one click copies it (for a lookup bar such as
@@ -115,10 +116,12 @@ The extension:
    those; rows with neither are matched whole
 3. Builds a regex from your pattern where each letter is glued to the next by
    an allowance for separator characters only — so spacing is irrelevant
-   (`IMP C AVG` ≡ `IMPCAVG`) but a pattern can never skip *letters*. Because
-   the text isn't normalized, sentence boundaries survive, which is what makes
-   `^` ("legend starts after a period, colon or the slash") and `$` ("legend
-   ends at punctuation") meaningful
+   (`IMP C AVG` ≡ `IMPCAVG`) but a pattern can never skip *letters*. Patterns
+   containing `^` or `$` are tested against the **extracted legend run** (the
+   legend text picked out of the prose, by taking the last comma-bearing
+   sentence or, on comma-prose rows, the last all-caps chunk) — so `^SEVERVS`
+   means "the legend starts with SEVERVS", reliably, even on rows like
+   `Septimius Severus, AR denarius, 3.22g, IMP CAE L SEP SEV AVG…`
 4. Highlights matching rows, collects their RIC numbers for the chips, and
    wires up the navigation
 
@@ -200,6 +203,10 @@ node tools/make-icons.js
 
 ## Version history
 
+- **1.6.0** — `^`/`$` anchors now target the extracted legend run (works on
+  comma-prose rows; `^` no longer false-positives on the emperor name); the
+  hide-others checkbox moved out of the click lanes (bottom of the popup /
+  bottom of the overlay)
 - **1.5.2** — the glow/elevation shadows now wrap the row BOX, not the text
   (the focused row is transiently filled with the colour it already appears
   to have, so `drop-shadow` casts around the strip instead of the glyphs)

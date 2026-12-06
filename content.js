@@ -444,15 +444,6 @@
     nextBtn.addEventListener('click', nextHit);
     nav.append(prevBtn, overlayPosEl, nextBtn);
     ov.appendChild(nav);
-    const filterRow = document.createElement('label');
-    filterRow.className = 'wwf-filter-row';
-    const filterChk = document.createElement('input');
-    filterChk.type = 'checkbox';
-    filterChk.checked = !!state.filter;
-    filterChk.addEventListener('change', () => setFilter(filterChk.checked));
-    filterRow.append(filterChk, document.createTextNode(' hide others'));
-    filterRow.title = 'Hide rows that don\'t match; matched rows keep their own colours and the current one is outlined';
-    ov.appendChild(filterRow);
     // the nomisma id box is pinned above the chips so it never needs
     // scrolling to reach — the chip list scrolls internally instead
     overlayNomEl = document.createElement('div');
@@ -470,6 +461,17 @@
     });
     overlayChipsEl = chips;
     ov.appendChild(chips);
+    // the hide-others checkbox lives at the BOTTOM of the overlay, away from
+    // the ▲▼ / Clear / chip click lanes
+    const filterRow = document.createElement('label');
+    filterRow.className = 'wwf-filter-row';
+    const filterChk = document.createElement('input');
+    filterChk.type = 'checkbox';
+    filterChk.checked = !!state.filter;
+    filterChk.addEventListener('change', () => setFilter(filterChk.checked));
+    filterRow.append(filterChk, document.createTextNode(' hide others'));
+    filterRow.title = 'Hide rows that don\'t match; matched rows keep their own colours and the current one is outlined';
+    ov.appendChild(filterRow);
     updateOverlayNav();
     updateOverlayNomisma();
   }

@@ -24,6 +24,7 @@ const PAGE = `<!doctype html><html><body>
 <tr><td>RIC 259b</td><td>Antoninianus, Siscia. Obv: IMP C LAELIANVS P F AVG, radiate bust right. Rev: FELICITAS AVG, Felicitas standing left, holding cornucopia. Q in exergue.</td></tr>
 <tr><td bgcolor="#C0C0C0">RIC 100</td><td>Septimius Severus AR Denarius. Struck 200/1 AD. SEVERVS AVG PART MAX, laureate head right / MONETA AVGG, Moneta standing left, holding scales and corn. RIC 100;</td></tr>
 <tr><td bgcolor="#C0C0C0">RIC 154b</td><td>Septimius Severus, AR denarius, struck AD 201-210. 3.31 g. SEVERVS AVG PART MAX, laureate head right. / AEQVITAS AVGG, Severus seated left on curule chair. RIC 154b;</td></tr>
+<tr><td bgcolor="#C0C0C0">RIC 555</td><td>Caracalla, AR quinarius, 1.9g, M AVR ANTONINVS AVG, laureate head right / VICTORIA AVG, Victory standing left, holding wreath and palm. RIC 555;</td></tr>
 </table>
 </body></html>`;
 
@@ -136,7 +137,7 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
     const r1 = await evalIso(`__WWF.search('SEVERVS','','')`);
     check('obv SEVERVS → 4', r1.count === 4, r1);
     check('labels extracted', JSON.stringify(r1.labels) === JSON.stringify(['RIC 154', 'RIC 302A', 'RIC 100', 'RIC 154b']), r1.labels);
-    check('rows scanned', r1.rows === 7, r1);
+    check('rows scanned', r1.rows === 8, r1);
     check('rows highlighted in DOM', (await page.evaluate(() => document.querySelectorAll('.wwf-hit').length)) === 4);
 
     // --- nomisma id lookup for the selected row (live nomisma.org query) ---
@@ -225,7 +226,7 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
     ));
     check('non-matching coin rows hidden', await page.evaluate(() => {
       const rows = [...document.querySelectorAll('tr.wwf-row:not(.wwf-matched)')];
-      return rows.length === 3 && rows.every((r) => getComputedStyle(r).display === 'none');
+      return rows.length === 4 && rows.every((r) => getComputedStyle(r).display === 'none');
     }));
     check('nav junk rows still visible', await page.evaluate(() => {
       const junk = [...document.querySelectorAll('tr:not(.wwf-row)')];
@@ -271,6 +272,7 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
     check('glue: rev PMTRP → 1', (await evalIso(`__WWF.search('','PMTRP','')`)).count === 1);
     check('*SEV*AVG* → 6', (await evalIso(`__WWF.search('*SEV*AVG*','','')`)).count === 6);
     check('^SEVERVS → 4', (await evalIso(`__WWF.search('^SEVERVS','','')`)).count === 4);
+    check('^M AVR ANTONINVS on comma-prose row → 1', (await evalIso(`__WWF.search('^M AVR ANTONINVS','','')`)).count === 1);
     check('MAX$ → 3', (await evalIso(`__WWF.search('MAX$','','')`)).count === 3);
     check('marker-style row still matches: LAELIANVS → 1', (await evalIso(`__WWF.search('LAELIANVS','','')`)).count === 1);
     check('200/1 row: obv MONETA → 0', (await evalIso(`__WWF.search('MONETA','','')`)).count === 0);
@@ -286,9 +288,9 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
     check('getState carries denom', stD.denom === 'Denarius', stD);
 
     const r0 = await evalIso(`__WWF.search('GETA','','')`);
-    check('zero-match diagnostic rows=7', r0.count === 0 && r0.rows === 7, r0);
+    check('zero-match diagnostic rows=8', r0.count === 0 && r0.rows === 8, r0);
     const st = await evalIso(`__WWF.getState()`);
-    check('getState rows', st.rows === 7 && st.count === 0, st);
+    check('getState rows', st.rows === 8 && st.count === 0, st);
     check('overlay in DOM', await page.evaluate(() => !!document.getElementById('wwf-overlay')));
 
     await evalIso(`__WWF.search('SEVERVS','','')`);

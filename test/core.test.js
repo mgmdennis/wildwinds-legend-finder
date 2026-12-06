@@ -112,12 +112,32 @@ check('colon-marker rows keep working (no slash → marker path)', () => {
   assert.ok(!match(ROW_A, obv('FELICITAS')).hit);
 });
 
-check('^ anchors to a legend start (after a sentence boundary)', () => {
+check('^ anchors to the legend run start', () => {
   assert.ok(match(REAL_154, obv('^SEVERVS')).hit);
   assert.ok(match(REAL_154, obv('^SEVERVS PIVS')).hit);
   assert.ok(match(REAL_134, obv('^L SEPT SEV AVG')).hit);
-  assert.ok(!match(REAL_134, obv('^PART MAX')).hit); // legend is not the first thing in the side
+  assert.ok(!match(REAL_134, obv('^PART MAX')).hit); // legend doesn't START with this
   assert.ok(!match(REAL_154, obv('^SEVERVS PERT')).hit); // PERT is not in this obv legend
+  assert.ok(match(REAL_105, rev('^P M TR P')).hit);
+  assert.ok(match(ROW_A, obv('^IMP C LAELIANVS')).hit);
+});
+
+check('^ works on comma-prose rows (no sentence boundary at all)', () => {
+  const commaRow =
+    'Septimius Severus, AR denarius, 3.22g, IMP CAE L SEP SEV AVG COS II, laureate head right / ' +
+    'VICTORIA AVG, Victory standing left. RIC 27;';
+  const runs = wwfLegendRuns(commaRow);
+  assert.strictEqual(runs.obv, 'IMP CAE L SEP SEV AVG COS II');
+  assert.strictEqual(runs.rev, 'VICTORIA AVG');
+  assert.ok(match(commaRow, obv('^IMP CAE')).hit);
+  assert.ok(match(commaRow, rev('^VICTORIA')).hit);
+  assert.ok(!match(commaRow, obv('^SEPTIMIVS')).hit); // old behavior false-positived on the emperor name
+  assert.ok(!match(commaRow, obv('^LAUREATE')).hit);
+});
+
+check('rev run: prose-first reverse falls back to end-scan', () => {
+  const runs = wwfLegendRuns('x / SC in exergue, P M TR P V COS II P P, Severus seated left.');
+  assert.strictEqual(runs.rev, 'P M TR P V COS II P P');
 });
 
 check('$ anchors to a legend end (punctuation or side end)', () => {

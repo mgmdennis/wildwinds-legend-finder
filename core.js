@@ -15,23 +15,28 @@ function wwfEscapeLiteral(ch) {
   return ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// Legend patterns run against RAW side text: every pattern letter is followed
+// Legend patterns run against the side text: every pattern letter is followed
 // by an allowance for separator chars only ([^A-Z0-9]* under the i flag), so
 // "IMP C AVG" also finds "IMPCAVG" and "IMP·C·AVG" — but never skips letters.
 //   *   any run of chars
 //   ?   one alphanumeric char
-//   ^   start of a legend (side start, or after a sentence boundary ". " etc.)
-//   $   end of a legend (followed by punctuation or the end of the side)
+//   ^   the legend RUN starts with this (the run is the extracted legend,
+//       so it works on period-style AND comma-prose rows alike)
+//   $   the legend RUN ends with this
 //   spaces are ignored in the pattern
+// Patterns containing ^ or $ are tested against the extracted legend run
+// (regex .anchored = true); plain patterns are tested against the whole side.
 function wwfLegendRegex(pat) {
   if (pat == null) return null;
   const parts = [];
+  let anchored = false;
   for (const ch of String(pat).toUpperCase()) {
     if (ch === '*') parts.push({ t: 'any', re: '[\\s\\S]*' });
     else if (ch === '?') parts.push({ t: 'one', re: '[A-Z0-9]' });
-    else if (ch === '^') parts.push({ t: 'start', re: '(?:^|(?<=[.;:!?]\\s)|(?<=[/)]\\s))' });
-    else if (ch === '$') parts.push({ t: 'end', re: '(?=[,.;:!?)/]|$)' });
-    else if (ch === ' ') continue;
+    else if (ch === '^' || ch === '$') {
+      anchored = true;
+      parts.push({ t: 'anchor', re: ch });
+    } else if (ch === ' ') continue;
     else parts.push({ t: 'char', re: wwfEscapeLiteral(ch) });
   }
   if (!parts.length) return null;
@@ -44,7 +49,9 @@ function wwfLegendRegex(pat) {
     }
     out += p.re;
   }
-  return new RegExp(out, 'i');
+  const re = out ? new RegExp(out, 'i') : null;
+  if (re) re.anchored = anchored;
+  return re;
 }
 
 // Mint-mark / raw-text patterns: case-insensitive substring match, same
@@ -133,13 +140,15 @@ function wwfSplitSides(desc) {
 }
 
 // All provided patterns are ANDed. Legend patterns match their own side of
-// the description cell; the mint pattern matches the whole row text; the
-// denomination pattern word-matches the description cell.
+// the description cell — anchored patterns (^/$) against the extracted
+// legend run, plain patterns against the whole side; the mint pattern
+// matches the whole row text; the denomination pattern word-matches the
+// description cell.
 function wwfMatchRow(desc, rowText, pats) {
   const { obv, rev } = wwfSplitSides(desc);
   const out = { obv: false, rev: false, mint: false, denom: false, hit: false };
-  if (pats.obvRe) out.obv = pats.obvRe.test(obv);
-  if (pats.revRe) out.rev = pats.revRe.test(rev);
+  if (pats.obvRe) out.obv = pats.obvRe.test(pats.obvRe.anchored ? wwfLegendRunObv(obv) : obv);
+  if (pats.revRe) out.rev = pats.revRe.test(pats.revRe.anchored ? wwfLegendRunRev(rev) : rev);
   if (pats.mintRe) out.mint = pats.mintRe.test(String(rowText));
   if (pats.denomRe) out.denom = pats.denomRe.test(String(desc));
   const active = [pats.obvRe, pats.revRe, pats.mintRe, pats.denomRe].filter(Boolean).length;
@@ -154,30 +163,61 @@ function wwfNorm(s) {
   return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 
-// Obverse legend run: walk sentences from the end — the legend sentence is the
-// last one that still carries a comma ("LEGEND, bust description"), which
-// skips trailing references and bust-description sentences alike.
+// A chunk "looks like" a legend if it has no lowercase letters and enough
+// uppercase ones — WildWinds prose ("Septimius Severus, AR denarius") is
+// mixed-case, legends are caps ("IMP CAE L SEP SEV AVG COS II").
+function wwfLooksLegend(s) {
+  const t = String(s || '').trim();
+  if (!t || /[a-z]/.test(t)) return false;
+  const upper = t.match(/[A-Z]/g) || [];
+  return upper.length >= 3;
+}
+
+// Obverse legend run: prefer the last comma-bearing sentence (the legend
+// sentence on period-style rows). When that isn't legend-like (comma-prose
+// rows: "Septimius Severus, AR denarius, 3.22g, IMP CAE L SEP…, laureate…"),
+// scan the comma chunks from the end for the first legend-like one.
 function wwfLegendRunObv(side) {
-  let t = String(side || '').trim();
+  const src = String(side || '').trim();
+  let t = src;
+  let walked = '';
   for (;;) {
     const dot = t.lastIndexOf('. ');
     if (dot === -1) {
       const comma = t.indexOf(',');
-      return (comma === -1 ? t : t.slice(0, comma)).trim();
+      walked = (comma === -1 ? t : t.slice(0, comma)).trim();
+      break;
     }
     const comma = t.indexOf(',', dot);
-    if (comma !== -1) return t.slice(dot + 2, comma).trim();
+    if (comma !== -1) {
+      walked = t.slice(dot + 2, comma).trim();
+      break;
+    }
     t = t.slice(0, dot + 1).trim();
   }
+  if (wwfLooksLegend(walked)) return walked;
+  const chunks = src.split(',');
+  for (let i = chunks.length - 1; i > 0; i--) {
+    const c = chunks[i].trim();
+    if (wwfLooksLegend(c)) return c;
+  }
+  return walked;
 }
 
 // Reverse legend run: the reverse side starts with the legend (explicit
 // Obv:/Rev: markers already stripped), so take the first comma-delimited
-// chunk.
+// chunk — falling back to an end-scan if that chunk isn't legend-like.
 function wwfLegendRunRev(side) {
   const t = String(side || '').trim();
   const comma = t.indexOf(',');
-  return (comma === -1 ? t : t.slice(0, comma)).trim();
+  const first = (comma === -1 ? t : t.slice(0, comma)).trim();
+  if (wwfLooksLegend(first)) return first;
+  const chunks = t.split(',');
+  for (let i = chunks.length - 1; i > 0; i--) {
+    const c = chunks[i].trim();
+    if (wwfLooksLegend(c)) return c;
+  }
+  return first;
 }
 
 function wwfLegendRuns(desc) {
@@ -268,6 +308,7 @@ if (typeof module !== 'undefined' && module.exports) {
     wwfHasMarkers,
     wwfStripSideMarker,
     wwfSplitSides,
+    wwfLooksLegend,
     wwfLegendRunObv,
     wwfLegendRunRev,
     wwfLegendRuns,
