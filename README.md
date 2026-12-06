@@ -40,6 +40,9 @@ matching types like Chrome's find bar.
   (bottom, below the chips) hides every non-matching coin row; matched rows
   keep their own colours (no yellow) and the current match is outlined and
   lifted with a glow
+- **Image preview** — about a second after you settle on a match, a small
+  card appears beside the overlay with that row's coin photo (preloaded
+  while you read, click to open the full image, × to dismiss)
 - **Nomisma id for the selected piece** — the selected row is resolved to its
   OCRE id (e.g. `ric.4.ss.154`) via a nomisma.org SPARQL query + legend
   matching; one click copies it (for a lookup bar such as
@@ -203,6 +206,9 @@ node tools/make-icons.js
 
 ## Version history
 
+- **1.7.0** — image preview: the selected row's coin photo pops up in a small
+  card ~1s after the selection settles (preloaded, click to enlarge, × to
+  dismiss)
 - **1.6.0** — `^`/`$` anchors now target the extracted legend run (works on
   comma-prose rows; `^` no longer false-positives on the emperor name); the
   hide-others checkbox moved out of the click lanes (bottom of the popup /

@@ -1,3 +1,55 @@
+#wwf-image-card {
+  position: fixed;
+  right: 288px;
+  bottom: 14px;
+  z-index: 2147483647;
+  max-width: 230px;
+  background: #111827;
+  color: #e5e7eb;
+  border: 1px solid #374151;
+  border-radius: 10px;
+  padding: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font-family: -apple-system, system-ui, sans-serif;
+  font-size: 12px;
+  box-sizing: border-box;
+}
+
+#wwf-image-card * {
+  box-sizing: border-box;
+}
+
+#wwf-image-card img {
+  display: block;
+  max-width: 100%;
+  max-height: 280px;
+  border-radius: 6px;
+}
+
+#wwf-image-card .wwf-img-note {
+  color: #9ca3af;
+  font-size: 11px;
+  padding: 4px 2px 0;
+}
+
+#wwf-image-card .wwf-img-close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: #374151;
+  color: #e5e7eb;
+  border: 0;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 11px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+#wwf-image-card .wwf-img-close:hover {
+  background: #4b5563;
+}
+
 .wwf-hit,
 .wwf-hit > td,
 .wwf-hit > th {

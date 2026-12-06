@@ -131,6 +131,95 @@
 
   const NOMISMA_BY = { legends: '', rev: 'by reverse legend', obv: 'by obverse legend', number: 'by RIC number alone' };
 
+  // --- image preview: shows the selected row's coin photo ~1s after the
+  // selection settles (preloaded immediately so it's usually ready) ---
+  const IMAGE_CARD_ID = 'wwf-image-card';
+  let imageTimer = null;
+  let imageCardEl = null;
+  let imageCardImg = null;
+  let imageCardLink = null;
+  let imageCardNote = null;
+  let imageDismissed = false;
+
+  function findImageUrl(el) {
+    if (!el || !el.querySelectorAll) return null;
+    for (const a of el.querySelectorAll('a[href]')) {
+      const href = a.getAttribute('href') || '';
+      if (/\.(jpe?g|gif|png)$/i.test(href)) {
+        try {
+          return new URL(href, location.href).href;
+        } catch (e) {
+          return null;
+        }
+      }
+    }
+    return null;
+  }
+
+  function hideImageCard() {
+    if (imageCardEl) imageCardEl.style.display = 'none';
+  }
+
+  function ensureImageCard() {
+    if (imageCardEl) return;
+    imageCardEl = document.createElement('div');
+    imageCardEl.id = IMAGE_CARD_ID;
+    const close = document.createElement('button');
+    close.className = 'wwf-img-close';
+    close.textContent = '×';
+    close.title = 'Hide image (reappears on the next selection)';
+    close.addEventListener('click', () => {
+      imageDismissed = true;
+      hideImageCard();
+    });
+    imageCardLink = document.createElement('a');
+    imageCardLink.target = '_blank';
+    imageCardLink.title = 'Open the full image';
+    imageCardImg = document.createElement('img');
+    imageCardImg.alt = 'Coin image';
+    imageCardLink.appendChild(imageCardImg);
+    imageCardNote = document.createElement('div');
+    imageCardNote.className = 'wwf-img-note';
+    imageCardEl.append(close, imageCardLink, imageCardNote);
+    document.body.appendChild(imageCardEl);
+  }
+
+  function showImageCard(url) {
+    if (imageDismissed || !url) return;
+    ensureImageCard();
+    imageCardEl.style.display = '';
+    imageCardImg.style.display = 'none';
+    imageCardImg.onload = () => {
+      imageCardImg.style.display = '';
+      imageCardNote.textContent = '';
+    };
+    imageCardImg.onerror = () => {
+      imageCardNote.textContent = 'image failed to load';
+    };
+    imageCardNote.textContent = 'loading…';
+    imageCardImg.src = url;
+    imageCardLink.href = url;
+  }
+
+  function showImageSoon(el) {
+    if (imageTimer) clearTimeout(imageTimer);
+    imageTimer = null;
+    if (!el) {
+      imageDismissed = false;
+      hideImageCard();
+      return;
+    }
+    imageDismissed = false;
+    const url = findImageUrl(el);
+    if (!url) {
+      hideImageCard();
+      return;
+    }
+    const pre = new Image(); // warm the browser cache while the user reads
+    pre.src = url;
+    imageTimer = setTimeout(() => showImageCard(url), 1000);
+  }
+
   function nomismaByText(pick) {
     let t = NOMISMA_BY[pick.by] || '';
     if (pick.baseOf) t = (t ? t + ', ' : '') + 'base type for RIC ' + pick.baseOf;
@@ -316,6 +405,7 @@
     const n = state.hits.length;
     if (!n) {
       state.current = -1;
+      showImageSoon(null);
       return posResult();
     }
     const idx = ((i % n) + n) % n;
@@ -328,6 +418,7 @@
     if (state.filter) setFocusBg(hit.el, true);
     hit.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
     triggerNomisma(hit.el);
+    showImageSoon(hit.el);
     updateOverlayNav();
     return posResult();
   }
@@ -377,6 +468,7 @@
     applyMatchMarks();
     renderOverlay();
     if (hits.length) gotoHit(0);
+    else showImageSoon(null);
     return {
       count: hits.length,
       labels: hits.map((h) => h.label),
@@ -389,6 +481,7 @@
   function clearAll() {
     clearMarks();
     state = { obv: '', rev: '', mint: '', denom: '', filter: state.filter, hits: [], rows: 0, current: -1 };
+    showImageSoon(null);
     renderOverlay();
   }
 

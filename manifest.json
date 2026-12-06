@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "WildWinds Legend Finder",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Wildcard search of obverse/reverse legends and mint marks on WildWinds pages — find-in-page on crack, with highlighted rows and click-to-jump results.",
   "action": {
     "default_popup": "popup.html",

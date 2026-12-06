@@ -300,6 +300,28 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
     check('clear removes overlay', await page.evaluate(() => !document.getElementById('wwf-overlay')));
     check('clear removes highlights', (await page.evaluate(() => document.querySelectorAll('.wwf-hit').length)) === 0);
     check('clear removes current marker', (await page.evaluate(() => document.querySelectorAll('.wwf-current').length)) === 0);
+    check('clear hides image card', await page.evaluate(() => {
+      const c = document.getElementById('wwf-image-card');
+      return !c || c.style.display === 'none';
+    }));
+
+    // --- image preview: appears ~1s after the selection settles ---
+    await evalIso(`__WWF.search('SEVERVS','','','Denarius')`);
+    check('image card hidden immediately after selection', await page.evaluate(() => {
+      const c = document.getElementById('wwf-image-card');
+      return !c || c.style.display === 'none';
+    }));
+    await new Promise((r) => setTimeout(r, 1700));
+    check('image card shows ~1s after selection', await page.evaluate(() => {
+      const c = document.getElementById('wwf-image-card');
+      return !!(c && c.style.display !== 'none' && c.querySelector('img') &&
+        c.querySelector('img').src.includes('RIC_0154_var.jpg'));
+    }));
+    await evalIso(`__WWF.clear()`);
+    check('clear after image shows hides card', await page.evaluate(() => {
+      const c = document.getElementById('wwf-image-card');
+      return !c || c.style.display === 'none';
+    }));
 
     console.log(failures ? `SMOKE: ${failures} failure(s)` : 'SMOKE: all pass');
   } finally {
