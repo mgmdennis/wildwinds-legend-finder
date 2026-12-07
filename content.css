@@ -59,15 +59,16 @@
   background: #4b5563;
 }
 
-/* Expanded: double the card in both dimensions (2× width, 2× image height) */
+/* Expanded: a large view — 720px wide (or as much as fits beside the
+   overlay) with the image up to ~78% of the viewport height */
 #wwf-image-card.wwf-img-expanded {
-  width: 460px;
-  max-width: 460px;
+  width: min(720px, calc(100vw - 300px));
+  max-width: none;
 }
 
 #wwf-image-card.wwf-img-expanded img {
   max-width: 100%;
-  max-height: 560px;
+  max-height: 78vh;
 }
 
 .wwf-hit,

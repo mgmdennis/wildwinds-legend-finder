@@ -42,8 +42,8 @@ matching types like Chrome's find bar.
   lifted with a glow
 - **Image preview** — about a second after you settle on a match, a small
   card appears beside the overlay with that row's coin photo (preloaded
-  while you read, click to open the full image, × to dismiss, ⤢ to expand
-  it to double size and ⤡ back)
+  while you read, click to open the full image, × to dismiss, ⤢ to blow it
+  up to a large view and ⤡ back)
 - **Nomisma id for the selected piece** — the selected row is resolved to its
   OCRE id (e.g. `ric.4.ss.154`) via a nomisma.org SPARQL query + legend
   matching; one click copies it (for a lookup bar such as
@@ -213,6 +213,8 @@ node tools/make-icons.js
 
 ## Version history
 
+- **1.8.2** — the image card's expanded state is a large view (720px wide /
+  78vh tall, viewport-proportional) instead of a fixed 2×
 - **1.8.1** — RIC VII/VIII-style citations resolve: `RIC VII 122, A`,
   `RIC VII Heraclea 122` etc. extract correctly (roman volumes, mint words,
   comma-separated division letters), and the id query narrows to the cited

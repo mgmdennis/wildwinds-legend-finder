@@ -335,13 +335,13 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
     }));
     // expand toggle: 2× width and 2× image height, then collapse back
     await page.evaluate(() => document.querySelector('#wwf-image-card .wwf-img-expand').click());
-    check('expand doubles the card', await page.evaluate(() => {
+    check('expand makes the card large', await page.evaluate(() => {
       const c = document.getElementById('wwf-image-card');
       const cs = getComputedStyle(c);
       return (
         c.classList.contains('wwf-img-expanded') &&
-        cs.width === '460px' &&
-        getComputedStyle(c.querySelector('img')).maxHeight === '560px'
+        cs.width === '720px' &&
+        parseFloat(getComputedStyle(c.querySelector('img')).maxHeight) > 500
       );
     }));
     await page.evaluate(() => document.querySelector('#wwf-image-card .wwf-img-expand').click());
@@ -350,7 +350,7 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
       const cs = getComputedStyle(c);
       return (
         !c.classList.contains('wwf-img-expanded') &&
-        cs.width !== '460px' &&
+        cs.width !== '720px' &&
         getComputedStyle(c.querySelector('img')).maxHeight === '280px'
       );
     }));
