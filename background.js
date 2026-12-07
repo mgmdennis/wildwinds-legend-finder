@@ -15,20 +15,28 @@ async function nomismaLookup(num) {
     '  FILTER (REGEX(STR(?id), "ric\\\\.[^.]+\\\\.[^.]+\\\\.' + num + '$"))\n' +
     '} LIMIT 500';
   const url = NOMISMA_QUERY + '?query=' + encodeURIComponent(sparql) + '&output=json';
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 15000);
-  try {
-    const res = await fetch(url, { signal: ctrl.signal });
-    if (!res.ok) throw new Error('nomisma.org HTTP ' + res.status);
-    const data = await res.json();
-    const bindings = (data && data.results && data.results.bindings) || [];
-    return bindings.map((b) => ({
-      id: (b.id || {}).value || '',
-      obv: (b.obvLegend || {}).value || '',
-      rev: (b.revLegend || {}).value || '',
-    }));
-  } finally {
-    clearTimeout(timer);
+  // The SW's fetch occasionally stalls ~10-15s in Chrome's network stack
+  // (curl is fast); give it 30s and one retry before giving up.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 30000);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal });
+      if (!res.ok) throw new Error('nomisma.org HTTP ' + res.status);
+      const data = await res.json();
+      const bindings = (data && data.results && data.results.bindings) || [];
+      return bindings.map((b) => ({
+        id: (b.id || {}).value || '',
+        obv: (b.obvLegend || {}).value || '',
+        rev: (b.revLegend || {}).value || '',
+      }));
+    } catch (err) {
+      if (attempt === 1) throw err;
+      // brief pause, then retry with a fresh connection
+      await new Promise((r) => setTimeout(r, 800));
+    } finally {
+      clearTimeout(timer);
+    }
   }
 }
 

@@ -7,7 +7,7 @@
   const FILTER_BODY_CLASS = 'wwf-filter-on';
   const OVERLAY_ID = 'wwf-overlay';
 
-  let state = { obv: '', rev: '', mint: '', denom: '', filter: false, hits: [], rows: 0, current: -1 };
+  let state = { obv: '', obvDesc: '', rev: '', revDesc: '', mint: '', denom: '', filter: false, hits: [], rows: 0, current: -1 };
   let overlayPosEl = null;
   let overlayChipsEl = null;
   let overlayNomEl = null;
@@ -95,7 +95,7 @@
   // filter mode leaves row colours alone, hides non-matching coin rows via
   // the body class, and outlines only the current match (.wwf-focus).
   function applyMatchMarks() {
-    const queryActive = !!(state.obv || state.rev || state.mint || state.denom);
+    const queryActive = !!(state.obv || state.obvDesc || state.rev || state.revDesc || state.mint || state.denom);
     document.body.classList.toggle(FILTER_BODY_CLASS, state.filter && queryActive);
     clearAllFocusBg();
     state.hits.forEach((h, i) => {
@@ -446,17 +446,20 @@
     return gotoHit(state.current - 1);
   }
 
-  function search(obv, rev, mint, denom) {
+  function search(q) {
+    q = q || {};
     clearMarks();
     const pats = {
-      obvRe: wwfLegendRegex(obv),
-      revRe: wwfLegendRegex(rev),
-      mintRe: wwfMintRegex(mint),
-      denomRe: wwfDenomRegex(denom),
+      obvRe: wwfLegendRegex(q.obv),
+      obvDescRe: wwfLegendRegex(q.obvDesc),
+      revRe: wwfLegendRegex(q.rev),
+      revDescRe: wwfLegendRegex(q.revDesc),
+      mintRe: wwfMintRegex(q.mint),
+      denomRe: wwfDenomRegex(q.denom),
     };
     const hits = [];
     let rows = 0;
-    if (pats.obvRe || pats.revRe || pats.mintRe || pats.denomRe) {
+    if (pats.obvRe || pats.obvDescRe || pats.revRe || pats.revDescRe || pats.mintRe || pats.denomRe) {
       const candidates = findCandidates();
       rows = candidates.length;
       for (const el of candidates) {
@@ -471,10 +474,12 @@
       }
     }
     state = {
-      obv: obv || '',
-      rev: rev || '',
-      mint: mint || '',
-      denom: denom || '',
+      obv: q.obv || '',
+      obvDesc: q.obvDesc || '',
+      rev: q.rev || '',
+      revDesc: q.revDesc || '',
+      mint: q.mint || '',
+      denom: q.denom || '',
       filter: state.filter,
       hits,
       rows,
@@ -495,7 +500,7 @@
 
   function clearAll() {
     clearMarks();
-    state = { obv: '', rev: '', mint: '', denom: '', filter: state.filter, hits: [], rows: 0, current: -1 };
+    state = { obv: '', obvDesc: '', rev: '', revDesc: '', mint: '', denom: '', filter: state.filter, hits: [], rows: 0, current: -1 };
     showImageSoon(null);
     renderOverlay();
   }
@@ -599,7 +604,9 @@
   function snapshot() {
     return {
       obv: state.obv,
+      obvDesc: state.obvDesc,
       rev: state.rev,
+      revDesc: state.revDesc,
       mint: state.mint,
       denom: state.denom,
       filter: state.filter,
@@ -613,7 +620,16 @@
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!msg || typeof msg !== 'object') return false;
-    if (msg.type === 'search') sendResponse(search(msg.obv || '', msg.rev || '', msg.mint || '', msg.denom || ''));
+    if (msg.type === 'search') {
+      sendResponse(search({
+        obv: msg.obv || '',
+        obvDesc: msg.obvDesc || '',
+        rev: msg.rev || '',
+        revDesc: msg.revDesc || '',
+        mint: msg.mint || '',
+        denom: msg.denom || '',
+      }));
+    }
     else if (msg.type === 'next') sendResponse(nextHit());
     else if (msg.type === 'prev') sendResponse(prevHit());
     else if (msg.type === 'goto') sendResponse(gotoHit(msg.index));

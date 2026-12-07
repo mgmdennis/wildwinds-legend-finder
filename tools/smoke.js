@@ -134,7 +134,7 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
 
     check('content script injected', await page.evaluate(() => document.documentElement.dataset.wwfLegendFinder === '1'));
 
-    const r1 = await evalIso(`__WWF.search('SEVERVS','','')`);
+    const r1 = await evalIso(`__WWF.search({obv:'SEVERVS',rev:'',mint:''})`);
     check('obv SEVERVS → 4', r1.count === 4, r1);
     check('labels extracted', JSON.stringify(r1.labels) === JSON.stringify(['RIC 154', 'RIC 302A', 'RIC 100', 'RIC 154b']), r1.labels);
     check('rows scanned', r1.rows === 8, r1);
@@ -265,37 +265,40 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
       document.querySelectorAll('[data-wwf-solid]').length === 0
     ));
 
-    check('AND with mint Rome → 1', (await evalIso(`__WWF.search('SEVERVS','','Rome')`)).count === 1);
-    check('obv MARTI → 0 (side isolation)', (await evalIso(`__WWF.search('MARTI','','')`)).count === 0);
-    check('rev MARTI → 1', (await evalIso(`__WWF.search('','MARTI','')`)).count === 1);
-    check('glue: obv "SEPT SEV AVG" → 1', (await evalIso(`__WWF.search('SEPT SEV AVG','','')`)).count === 1);
-    check('glue: rev PMTRP → 1', (await evalIso(`__WWF.search('','PMTRP','')`)).count === 1);
-    check('*SEV*AVG* → 6', (await evalIso(`__WWF.search('*SEV*AVG*','','')`)).count === 6);
-    check('^SEVERVS → 4', (await evalIso(`__WWF.search('^SEVERVS','','')`)).count === 4);
-    check('^M AVR ANTONINVS on comma-prose row → 1', (await evalIso(`__WWF.search('^M AVR ANTONINVS','','')`)).count === 1);
-    check('MAX$ → 3', (await evalIso(`__WWF.search('MAX$','','')`)).count === 3);
-    check('marker-style row still matches: LAELIANVS → 1', (await evalIso(`__WWF.search('LAELIANVS','','')`)).count === 1);
-    check('200/1 row: obv MONETA → 0', (await evalIso(`__WWF.search('MONETA','','')`)).count === 0);
-    check('200/1 row: rev MONETA → 1', (await evalIso(`__WWF.search('','MONETA','')`)).count === 1);
-    check('mint ^Q$ → 1 (standalone exergue mark)', (await evalIso(`__WWF.search('','','^Q$')`)).count === 1);
-    check('mint plain Q → 5 (AEQVITAS, aquila, quinarius, exergue Q)', (await evalIso(`__WWF.search('','','Q')`)).count === 5);
+    check('AND with mint Rome → 1', (await evalIso(`__WWF.search({obv:'SEVERVS',rev:'',mint:'Rome'})`)).count === 1);
+    check('obv MARTI → 0 (side isolation)', (await evalIso(`__WWF.search({obv:'MARTI',rev:'',mint:''})`)).count === 0);
+    check('rev MARTI → 1', (await evalIso(`__WWF.search({obv:'',rev:'MARTI',mint:''})`)).count === 1);
+    check('glue: obv "SEPT SEV AVG" → 1', (await evalIso(`__WWF.search({obv:'SEPT SEV AVG',rev:'',mint:''})`)).count === 1);
+    check('glue: rev PMTRP → 1', (await evalIso(`__WWF.search({obv:'',rev:'PMTRP',mint:''})`)).count === 1);
+    check('*SEV*AVG* → 6', (await evalIso(`__WWF.search({obv:'*SEV*AVG*',rev:'',mint:''})`)).count === 6);
+    check('^SEVERVS → 4', (await evalIso(`__WWF.search({obv:'^SEVERVS',rev:'',mint:''})`)).count === 4);
+    check('^M AVR ANTONINVS on comma-prose row → 1', (await evalIso(`__WWF.search({obv:'^M AVR ANTONINVS',rev:'',mint:''})`)).count === 1);
+    check('MAX$ → 3', (await evalIso(`__WWF.search({obv:'MAX$',rev:'',mint:''})`)).count === 3);
+    check('marker-style row still matches: LAELIANVS → 1', (await evalIso(`__WWF.search({obv:'LAELIANVS',rev:'',mint:''})`)).count === 1);
+    check('200/1 row: obv MONETA → 0', (await evalIso(`__WWF.search({obv:'MONETA',rev:'',mint:''})`)).count === 0);
+    check('200/1 row: rev MONETA → 1', (await evalIso(`__WWF.search({obv:'',rev:'MONETA',mint:''})`)).count === 1);
+    check('mint ^Q$ → 1 (standalone exergue mark)', (await evalIso(`__WWF.search({obv:'',rev:'',mint:'^Q$'})`)).count === 1);
+    check('mint plain Q → 5 (AEQVITAS, aquila, quinarius, exergue Q)', (await evalIso(`__WWF.search({obv:'',rev:'',mint:'Q'})`)).count === 5);
+    check('obv description: laureate → 7 (radiate row out)', (await evalIso(`__WWF.search({obvDesc:'laureate'})`)).count === 7);
+    check('obv description excludes legend text (PART MAX → 0)', (await evalIso(`__WWF.search({obvDesc:'PART MAX'})`)).count === 0);
+    check('rev description: Genius → 1', (await evalIso(`__WWF.search({revDesc:'Genius'})`)).count === 1);
 
-    const d1 = await evalIso(`__WWF.search('','','','Denarius')`);
+    const d1 = await evalIso(`__WWF.search({obv:'',rev:'',mint:'',denom:'Denarius'})`);
     check('denom Denarius → 6 (antoninianus row out)', d1.count === 6, d1);
-    check('denom Antoninianus → 1', (await evalIso(`__WWF.search('','','','Antoninianus')`)).count === 1);
-    check('denom Sestertius → 0', (await evalIso(`__WWF.search('','','','Sestertius')`)).count === 0);
-    check('denom AE26 → 0 (no AE rows on page)', (await evalIso(`__WWF.search('','','','AE26')`)).count === 0);
-    check('obv SEVERVS AND Denarius → 4', (await evalIso(`__WWF.search('SEVERVS','','','Denarius')`)).count === 4);
+    check('denom Antoninianus → 1', (await evalIso(`__WWF.search({obv:'',rev:'',mint:'',denom:'Antoninianus'})`)).count === 1);
+    check('denom Sestertius → 0', (await evalIso(`__WWF.search({obv:'',rev:'',mint:'',denom:'Sestertius'})`)).count === 0);
+    check('denom AE26 → 0 (no AE rows on page)', (await evalIso(`__WWF.search({obv:'',rev:'',mint:'',denom:'AE26'})`)).count === 0);
+    check('obv SEVERVS AND Denarius → 4', (await evalIso(`__WWF.search({obv:'SEVERVS',rev:'',mint:'',denom:'Denarius'})`)).count === 4);
     const stD = await evalIso(`__WWF.getState()`);
     check('getState carries denom', stD.denom === 'Denarius', stD);
 
-    const r0 = await evalIso(`__WWF.search('GETA','','')`);
+    const r0 = await evalIso(`__WWF.search({obv:'GETA',rev:'',mint:''})`);
     check('zero-match diagnostic rows=8', r0.count === 0 && r0.rows === 8, r0);
     const st = await evalIso(`__WWF.getState()`);
     check('getState rows', st.rows === 8 && st.count === 0, st);
     check('overlay in DOM', await page.evaluate(() => !!document.getElementById('wwf-overlay')));
 
-    await evalIso(`__WWF.search('SEVERVS','','')`);
+    await evalIso(`__WWF.search({obv:'SEVERVS',rev:'',mint:''})`);
     check('overlay chip count', (await page.evaluate(() => document.querySelectorAll('#wwf-overlay .wwf-chip').length)) === 4);
 
     await evalIso(`__WWF.clear()`);
@@ -308,7 +311,7 @@ function loadUnpackedViaCdp(wsUrl, extPath) {
     }));
 
     // --- image preview: appears ~1s after the selection settles ---
-    await evalIso(`__WWF.search('SEVERVS','','','Denarius')`);
+    await evalIso(`__WWF.search({obv:'SEVERVS',rev:'',mint:'',denom:'Denarius'})`);
     check('image card hidden immediately after selection', await page.evaluate(() => {
       const c = document.getElementById('wwf-image-card');
       return !c || c.style.display === 'none';

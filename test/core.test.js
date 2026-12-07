@@ -248,6 +248,34 @@ check('empty patterns → no hit', () => {
   assert.ok(!match(REAL_134, { obvRe: null, revRe: null, mintRe: null }).hit);
 });
 
+// --- description fields (side minus legend run) ---
+
+check('obv description: bust text matches, legend text does not', () => {
+  const r = match(REAL_134, { obvDescRe: wwfLegendRegex('laureate head') });
+  assert.ok(r.obvDesc && r.hit);
+  const r2 = match(REAL_134, { obvDescRe: wwfLegendRegex('PART MAX') });
+  assert.ok(!r2.obvDesc);
+  assert.ok(!r2.hit);
+});
+
+check('rev description: type text matches, legend text does not', () => {
+  const r = match(REAL_105, { revDescRe: wwfLegendRegex('Genius') });
+  assert.ok(r.revDesc && r.hit);
+  const r2 = match(REAL_105, { revDescRe: wwfLegendRegex('COS II') });
+  assert.ok(!r2.revDesc);
+});
+
+check('description fields AND with legends', () => {
+  const hit = match(REAL_134, { obvRe: wwfLegendRegex('SEPT SEV'), obvDescRe: wwfLegendRegex('laureate') });
+  assert.ok(hit.hit && hit.obv && hit.obvDesc);
+  const miss = match(REAL_134, { obvRe: wwfLegendRegex('SEPT SEV'), obvDescRe: wwfLegendRegex('radiate') });
+  assert.ok(!miss.hit);
+});
+
+check('description: wildcards work on prose', () => {
+  assert.ok(match(REAL_134, { revDescRe: wwfLegendRegex('chlamys drap?d') }).hit);
+});
+
 // --- nomisma id generation ---
 
 // Trimmed from the live SPARQL response for RIC ".154$" candidates

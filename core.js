@@ -148,18 +148,28 @@ function wwfSplitSides(desc) {
 
 // All provided patterns are ANDed. Legend patterns match their own side of
 // the description cell — anchored patterns (^/$) against the extracted
-// legend run, plain patterns against the whole side; the mint pattern
-// matches the whole row text; the denomination pattern word-matches the
-// description cell.
+// legend run, plain patterns against the whole side. Description patterns
+// match the side MINUS the legend run (the prose + bust/type text), so
+// legend tokens can't pollute description matches. The mint pattern matches
+// the whole row text; the denomination pattern word-matches the description
+// cell.
 function wwfMatchRow(desc, rowText, pats) {
   const { obv, rev } = wwfSplitSides(desc);
-  const out = { obv: false, rev: false, mint: false, denom: false, hit: false };
+  const out = { obv: false, obvDesc: false, rev: false, revDesc: false, mint: false, denom: false, hit: false };
   if (pats.obvRe) out.obv = pats.obvRe.test(pats.obvRe.anchored ? wwfLegendRunObv(obv) : obv);
+  if (pats.obvDescRe) {
+    const run = wwfLegendRunObv(obv);
+    out.obvDesc = pats.obvDescRe.test(run ? obv.replace(run, '') : obv);
+  }
   if (pats.revRe) out.rev = pats.revRe.test(pats.revRe.anchored ? wwfLegendRunRev(rev) : rev);
+  if (pats.revDescRe) {
+    const run = wwfLegendRunRev(rev);
+    out.revDesc = pats.revDescRe.test(run ? rev.replace(run, '') : rev);
+  }
   if (pats.mintRe) out.mint = pats.mintRe.test(String(rowText));
   if (pats.denomRe) out.denom = pats.denomRe.test(String(desc));
-  const active = [pats.obvRe, pats.revRe, pats.mintRe, pats.denomRe].filter(Boolean).length;
-  const matched = [out.obv, out.rev, out.mint, out.denom].filter(Boolean).length;
+  const active = [pats.obvRe, pats.obvDescRe, pats.revRe, pats.revDescRe, pats.mintRe, pats.denomRe].filter(Boolean).length;
+  const matched = [out.obv, out.obvDesc, out.rev, out.revDesc, out.mint, out.denom].filter(Boolean).length;
   out.hit = active > 0 && matched === active;
   return out;
 }

@@ -3,6 +3,8 @@ const obvEl = $('obv');
 const revEl = $('rev');
 const mintEl = $('mint');
 const denomEl = $('denom');
+const obvDescEl = $('obvDesc');
+const revDescEl = $('revDesc');
 const resultsEl = $('results');
 const countEl = $('count');
 const navEl = $('nav');
@@ -22,7 +24,7 @@ function showStatus(msg) {
 }
 
 function currentQuery() {
-  return { obv: obvEl.value.trim(), rev: revEl.value.trim(), mint: mintEl.value.trim(), denom: denomEl.value.trim() };
+  return { obv: obvEl.value.trim(), obvDesc: obvDescEl.value.trim(), rev: revEl.value.trim(), revDesc: revDescEl.value.trim(), mint: mintEl.value.trim(), denom: denomEl.value.trim() };
 }
 
 function updatePos(res) {
@@ -185,7 +187,9 @@ function queryInSync() {
     q.obv === lastQuery.obv &&
     q.rev === lastQuery.rev &&
     q.mint === lastQuery.mint &&
-    q.denom === lastQuery.denom
+    q.denom === lastQuery.denom &&
+    q.obvDesc === lastQuery.obvDesc &&
+    q.revDesc === lastQuery.revDesc
   );
 }
 
@@ -215,7 +219,9 @@ $('nextBtn').addEventListener('click', () => nav('next'));
 
 $('clearBtn').addEventListener('click', () => {
   obvEl.value = '';
+  obvDescEl.value = '';
   revEl.value = '';
+  revDescEl.value = '';
   mintEl.value = '';
   denomEl.value = '';
   lastQuery = null;
@@ -229,7 +235,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') $('clearBtn').click();
 });
 
-[obvEl, revEl, mintEl, denomEl].forEach((el) =>
+[obvEl, obvDescEl, revEl, revDescEl, mintEl, denomEl].forEach((el) =>
   el.addEventListener('input', () => {
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(sendSearch, 250);
@@ -248,9 +254,11 @@ chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
       return;
     }
     filterChkEl.checked = !!(res && res.filter);
-    if (res && (res.obv || res.rev || res.mint || res.denom)) {
+    if (res && (res.obv || res.obvDesc || res.rev || res.revDesc || res.mint || res.denom)) {
       obvEl.value = res.obv;
       revEl.value = res.rev;
+      obvDescEl.value = res.obvDesc || '';
+      revDescEl.value = res.revDesc || '';
       mintEl.value = res.mint;
       denomEl.value = res.denom;
       lastQuery = currentQuery();

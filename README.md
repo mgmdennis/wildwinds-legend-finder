@@ -85,8 +85,10 @@ Chrome does not hot-reload local extensions.
 | Field | What it matches | Examples |
 | --- | --- | --- |
 | Obverse legend | the obverse side of each coin row | `SEPT SEV AVG`, `IMP*PART MAX`, `^SEVERVS` |
+| Obverse description | the obverse side minus the legend (prose + bust text) | `laureate head right`, `cuirassed` |
 | Reverse legend | the reverse side of each coin row | `FELICITAS`, `VOT?S`, `PMTRP` |
-| Mint mark | the whole row, raw text, case-insensitive | `Rome`, `SISC`, `Emesa` |
+| Reverse description | the reverse side minus the legend (type text) | `Victory standing`, `in exergue` |
+| Mint mark | the whole row, raw text, case-insensitive | `Rome`, `SISC`, `^Q$` |
 | Denomination | the description, word-boundary match | pick from the dropdown, or type `AE26` |
 
 All filled fields are ANDed. Search runs live as you type (250 ms debounce).
@@ -208,6 +210,10 @@ node tools/make-icons.js
 
 ## Version history
 
+- **1.8.0** — obverse/reverse **description** fields (side text minus the
+  legend run, so legend tokens can't pollute description matches); search
+  queries are now objects end to end; the nomisma fetch retries once with a
+  30s timeout (the SW's fetch occasionally stalls)
 - **1.7.2** — `^`/`$` work on the mint-mark field too: token-boundary
   anchors (`^Q$` = standalone Q exergue mark; `^SISC` = token starts with)
 - **1.7.1** — expand button on the image card (⤢) doubles it in both
