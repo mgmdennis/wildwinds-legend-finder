@@ -261,6 +261,7 @@
       updateOverlayNomisma();
       return;
     }
+    const vol = wwfRicVolume(desc, head);
     nomismaCache.set(el, { status: 'pending', num });
     updateOverlayNomisma();
     const runs = wwfLegendRuns(desc);
@@ -273,7 +274,7 @@
     };
 
     const queryNum = (q, cb) => {
-      chrome.runtime.sendMessage({ type: 'nomismaLookup', num: q }, (res) => {
+      chrome.runtime.sendMessage({ type: 'nomismaLookup', num: q, vol }, (res) => {
         if (chrome.runtime.lastError || !res || !res.ok) {
           nomismaCache.set(el, { status: 'failed', num });
           updateOverlayNomisma();

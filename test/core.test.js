@@ -7,6 +7,8 @@ const {
   wwfLegendRunObv,
   wwfLegendRunRev,
   wwfLegendRuns,
+  wwfRomanToInt,
+  wwfRicVolume,
   wwfRicNumber,
   wwfSplitRow,
   wwfHasMarkers,
@@ -306,13 +308,31 @@ check('legend run: rev marker stripped, works from side start', () => {
 
 check('ricNumber: heading first, single trailing letter, glued <br> safe', () => {
   assert.strictEqual(wwfRicNumber(REAL_134, 'RIC 302A ADD'), '302A');
-  assert.strictEqual(wwfRicNumber(REAL_134, 'RIC 154 var'), '154');
+  assert.strictEqual(wwfRicNumber(REAL_134, 'RIC 154 var'), '154V');
   assert.strictEqual(wwfRicNumber('no refs here', ''), null);
 });
 
 check('ricNumber: suffix letter uppercased (OCRE convention)', () => {
   assert.strictEqual(wwfRicNumber('x', 'RIC 21b'), '21B');
   assert.strictEqual(wwfRicNumber('x', 'RIC 386v2 glued'), '386V');
+});
+
+check('ricNumber: roman volume forms (RIC VII pages)', () => {
+  assert.strictEqual(wwfRicNumber('', 'Heraclea RIC VII 122, A'), '122A');
+  assert.strictEqual(wwfRicNumber('', 'RIC VII 122 var'), '122V');
+  assert.strictEqual(
+    wwfRicNumber('Constantine II AE follis. Heraclea. RIC VII Heraclea 122; Sear 17336.', ''),
+    '122'
+  );
+  assert.strictEqual(wwfRicNumber('x', 'RIC IV 302v'), '302V');
+});
+
+check('ricVolume: arabic volume string or null', () => {
+  assert.strictEqual(wwfRicVolume('', 'Heraclea RIC VII 122, A'), '7');
+  assert.strictEqual(wwfRicVolume('Constantine II AE follis. RIC VII Heraclea 122; Sear.', ''), '7');
+  assert.strictEqual(wwfRicVolume('x', 'RIC II 47. Rome'), '2');
+  assert.strictEqual(wwfRicVolume('x', 'RIC 134; RSC 320'), null);
+  assert.strictEqual(wwfRicVolume('x', 'no citation here'), null);
 });
 
 check('nomisma pick: both legends unique → by legends', () => {

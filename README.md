@@ -142,11 +142,14 @@ letters only, so `AE` matches every `AE23`-style provincial size).
 With a row selected (the current match), the extension resolves the piece's
 **nomisma.org / OCRE id**:
 
-1. The row's RIC number (heading cell, e.g. `154`) and its raw legend runs
-   (obverse + reverse) are extracted from the description
+1. The row's RIC number (heading cell) and its raw legend runs (obverse +
+   reverse) are extracted from the description. The extractor understands
+   `RIC 134`, `RIC 21b`, `RIC VII 122, A` (roman volumes, division letters),
+   and even `RIC VII Heraclea 122`
 2. A SPARQL query against `https://nomisma.org/query` (which mirrors OCRE)
-   fetches every OCRE type whose id ends in that number — the number alone is
-   ambiguous across ~20 RIC volumes
+   fetches every OCRE type whose id ends in that number — narrowed to the
+   cited volume when the row carries one — the number alone is ambiguous
+   across ~20 RIC volumes
 3. The candidates are legend-matched against the row, in tiers:
    a unique candidate matching **both** legends wins; otherwise a unique
    **reverse** match (WildWinds `var` rows often carry an unlisted obverse
@@ -210,6 +213,10 @@ node tools/make-icons.js
 
 ## Version history
 
+- **1.8.1** — RIC VII/VIII-style citations resolve: `RIC VII 122, A`,
+  `RIC VII Heraclea 122` etc. extract correctly (roman volumes, mint words,
+  comma-separated division letters), and the id query narrows to the cited
+  volume
 - **1.8.0** — obverse/reverse **description** fields (side text minus the
   legend run, so legend tokens can't pollute description matches); search
   queries are now objects end to end; the nomisma fetch retries once with a

@@ -3,7 +3,13 @@
 
 const NOMISMA_QUERY = 'https://nomisma.org/query';
 
-async function nomismaLookup(num) {
+async function nomismaLookup(num, vol) {
+  // With a volume ("RIC VII 122" → vol 7), narrow to that volume; the
+  // [^.]* after the digit tolerates split-volume ids (ric.2_1(2)) and the
+  // (?!\d) keeps volume 1 from matching volume-10 ids.
+  const idPattern = vol
+    ? 'ric\\\\.' + vol + '(?![\\\\d])[^.]*\\\\.[^.]+\\\\.' + num + '$'
+    : 'ric\\\\.[^.]+\\\\.[^.]+\\\\.' + num + '$';
   const sparql =
     'PREFIX nmo: <http://nomisma.org/ontology#>\n' +
     'SELECT ?id ?obvLegend ?revLegend WHERE {\n' +
@@ -12,7 +18,7 @@ async function nomismaLookup(num) {
     '      nmo:hasReverse ?rev .\n' +
     '  ?obv nmo:hasLegend ?obvLegend .\n' +
     '  ?rev nmo:hasLegend ?revLegend .\n' +
-    '  FILTER (REGEX(STR(?id), "ric\\\\.[^.]+\\\\.[^.]+\\\\.' + num + '$"))\n' +
+    '  FILTER (REGEX(STR(?id), "' + idPattern + '"))\n' +
     '} LIMIT 500';
   const url = NOMISMA_QUERY + '?query=' + encodeURIComponent(sparql) + '&output=json';
   // The SW's fetch occasionally stalls ~10-15s in Chrome's network stack
@@ -47,7 +53,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       sendResponse({ ok: false, error: 'bad number' });
       return false;
     }
-    nomismaLookup(String(msg.num))
+    const vol = /^\d+$/.test(String(msg.vol || '')) ? String(msg.vol) : null;
+    nomismaLookup(String(msg.num), vol)
       .then((candidates) => sendResponse({ ok: true, candidates }))
       .catch((err) => sendResponse({ ok: false, error: String((err && err.message) || err) }));
     return true; // async response

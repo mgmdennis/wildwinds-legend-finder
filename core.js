@@ -242,18 +242,56 @@ function wwfLegendRuns(desc) {
   return { obv: wwfLegendRunObv(obv), rev: wwfLegendRunRev(rev) };
 }
 
-// The RIC number (with at most one trailing letter) from the heading or the
-// description — used to query nomisma.org. "RIC 302A<br>ADD" glues to
-// "302AADD" in textContent, hence the single-letter capture. Null when the
-// row cites no RIC number (provincial/Greek rows).
-function wwfRicNumber(desc, head) {
+function wwfRomanToInt(s) {
+  const t = String(s || '').toUpperCase();
+  const vals = { I: 1, V: 5, X: 10, L: 50 };
+  let n = 0;
+  for (let i = 0; i < t.length; i++) {
+    const c = vals[t[i]];
+    if (!c) return 0;
+    const next = vals[t[i + 1]] || 0;
+    n += next > c ? -c : c;
+  }
+  return n;
+}
+
+// The RIC volume (arabic string) when the citation carries one — "RIC VII
+// 122", "RIC IV 302v" — used to narrow the nomisma id query. Null for plain
+// "RIC 134" citations.
+function wwfRicVolume(desc, head) {
   const m =
-    String(head || '').match(/(?:^|\s)RIC\s*\.?\s*(\d+)([A-Za-z])?/i) ||
-    String(desc || '').match(/(?:^|\s)RIC\s*\.?\s*(\d+)([A-Za-z])?/i);
+    String(head || '').match(/(?:^|\s)RIC\s+([IVXivx]+)\b/i) ||
+    String(desc || '').match(/(?:^|\s)RIC\s+([IVXivx]+)\b/i);
   if (!m) return null;
-  // OCRE id suffixes are uppercase (ric.3.ant.111C) — WildWinds writes
-  // them either way ("RIC 21b"), so normalize before querying.
-  return m[1] + (m[2] ? m[2].toUpperCase() : '');
+  const n = wwfRomanToInt(m[1]);
+  return n >= 1 && n <= 20 ? String(n) : null;
+}
+
+// The RIC number (with an optional trailing letter) from the heading or the
+// description — used to query nomisma.org. Handles:
+//   "RIC 134"                → 134
+//   "RIC 302A ADD" (glued)   → 302A   (<br> glues textContent)
+//   "RIC 21b" / "154 var"    → 21B / 154V (suffix letters are uppercased;
+//     nonexistent suffixes fall back to the bare number downstream)
+//   "RIC VII 122, A"         → 122A  (roman volume skipped, division letter
+//     after the comma)
+//   "RIC VII Heraclea 122"   → 122   (mint name between volume and number)
+// Null when the row cites no RIC number (provincial/Greek rows).
+function wwfRicNumber(desc, head) {
+  const sources = [String(head || ''), String(desc || '')];
+  for (const src of sources) {
+    let m = src.match(
+      /(?:^|\s)RIC\s+([IVXivx]+)\s*\.?\s*(?:[A-Za-z]+\s*)?(\d+)\s*,?\s*([A-Za-z])?/
+    );
+    if (m) {
+      return m[2] + (m[3] ? m[3].toUpperCase() : '');
+    }
+    m = src.match(/(?:^|\s)RIC\s*\.?\s*(\d+)\s*,?\s*([A-Za-z])?/i);
+    if (m) {
+      return m[1] + (m[2] ? m[2].toUpperCase() : '');
+    }
+  }
+  return null;
 }
 
 // Pick the OCRE id for a row from SPARQL candidates (items whose id ends in
@@ -329,6 +367,8 @@ if (typeof module !== 'undefined' && module.exports) {
     wwfLegendRunObv,
     wwfLegendRunRev,
     wwfLegendRuns,
+    wwfRomanToInt,
+    wwfRicVolume,
     wwfRicNumber,
     wwfMatchRow,
     wwfPickNomismaId,
